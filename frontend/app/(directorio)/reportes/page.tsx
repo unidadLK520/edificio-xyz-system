@@ -242,13 +242,7 @@ export default function ReportesPage() {
   const [selectedYear, setSelectedYear] = useState<number>(() => {
     return new Date().getFullYear() || 2026
   })
-  const [selectedPeriod, setSelectedPeriod] = useState<string>(() => {
-    const now = new Date()
-    const mesNum = String(now.getMonth() + 1).padStart(2, '0')
-    const mesObj = NOMBRES_MESES.find((m) => m.mesNumero === mesNum) || NOMBRES_MESES[10]
-    const anio = now.getFullYear() || 2026
-    return `${mesObj.nombre} ${anio}`
-  })
+  const [selectedPeriod, setSelectedPeriod] = useState<string>('HOY')
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false)
   const [isNotificationSent, setIsNotificationSent] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -278,12 +272,32 @@ export default function ReportesPage() {
 
   // ── Carga Dinámica desde las APIs Reales del Backend ──────────────────────────
 
+  // Función auxiliar: recarga morosos con corte al fin del mes elegido
+  const cargarMorososConCorte = useCallback(async (claveMes: string) => {
+    // claveMes viene en formato YYYY-MM; calculamos el último día de ese mes
+    const [anioStr, mesStr] = claveMes.split('-')
+    const anio = parseInt(anioStr, 10)
+    const mes = parseInt(mesStr, 10)
+    // Date con día 0 del mes siguiente = último día del mes actual
+    const ultimoDia = new Date(Date.UTC(anio, mes, 0)) // mes es 1-based, Date.UTC mes es 0-based
+    const fechaCorte = ultimoDia.toISOString().slice(0, 10) // YYYY-MM-DD
+
+    const resMorosos = await apiFetch(`/api/v1/expensas/morosos?fechaCorte=${fechaCorte}`)
+    if (resMorosos.ok) {
+      const jsonMorosos = await resMorosos.json()
+      if (jsonMorosos.data && Array.isArray(jsonMorosos.data)) {
+        setMorososList(jsonMorosos.data)
+      }
+    }
+  }, [])
+
   const cargarDatos = useCallback(async () => {
     setIsLoading(true)
     let sincronizadoExitoso = false
 
     try {
       // 1. Cargar Lista Real de Morosos desde /api/v1/expensas/morosos
+      // Sin fechaCorte en la carga inicial → se actualizará cuando cambie selectedPeriod
       const resMorosos = await apiFetch('/api/v1/expensas/morosos')
       if (resMorosos.ok) {
         const jsonMorosos = await resMorosos.json()
@@ -460,14 +474,52 @@ export default function ReportesPage() {
     })
   }, [movimientosList, expensasList, selectedYear])
 
-  // Clave YYYY-MM del período seleccionado actualmente
+  // Clave YYYY-MM del período seleccionado actualmente (null si es HOY o no coincide)
   const clavePeriodoSeleccionado = useMemo(() => {
+    if (selectedPeriod === 'HOY') return null
     const encontrado = mesesData.find((d) => d.mes === selectedPeriod)
     return encontrado?.claveMes || null
   }, [mesesData, selectedPeriod])
 
+  // Cuando el período cambia: si es HOY, trae morosos a la fecha; si es un mes, trae con fechaCorte
+  useEffect(() => {
+    if (selectedPeriod === 'HOY') {
+      const fetchMorososHoy = async () => {
+        const resMorosos = await apiFetch('/api/v1/expensas/morosos')
+        if (resMorosos.ok) {
+          const jsonMorosos = await resMorosos.json()
+          if (jsonMorosos.data && Array.isArray(jsonMorosos.data)) {
+            setMorososList(jsonMorosos.data)
+          }
+        }
+      }
+      fetchMorososHoy()
+    } else if (clavePeriodoSeleccionado) {
+      cargarMorososConCorte(clavePeriodoSeleccionado)
+    }
+  }, [selectedPeriod, clavePeriodoSeleccionado, cargarMorososConCorte])
+
   // Datos del período seleccionado
   const currentPeriodData = useMemo<MesFinanciero>(() => {
+    if (selectedPeriod === 'HOY') {
+      const totalIngresos = movimientosList
+        .filter((m) => !m.anulado && m.tipo === 'Ingreso')
+        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
+      const totalEgresos = movimientosList
+        .filter((m) => !m.anulado && m.tipo === 'Egreso')
+        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
+      return {
+        mes: 'A la fecha de hoy (Total acumulado)',
+        mesCorto: 'Hoy',
+        anio: selectedYear,
+        claveMes: '',
+        ingresos: totalIngresos,
+        egresos: totalEgresos,
+        balance: totalIngresos - totalEgresos,
+        tasaMorosidad: 0,
+      }
+    }
+
     return (
       mesesData.find((d) => d.mes === selectedPeriod) ||
       mesesData[mesesData.length - 1] || {
@@ -481,7 +533,7 @@ export default function ReportesPage() {
         tasaMorosidad: 0,
       }
     )
-  }, [mesesData, selectedPeriod, selectedYear])
+  }, [mesesData, selectedPeriod, selectedYear, movimientosList])
 
   // Totales anuales reactivos
   const totalIngresosAnual = useMemo(() => mesesData.reduce((acc, curr) => acc + curr.ingresos, 0), [mesesData])
@@ -682,8 +734,10 @@ export default function ReportesPage() {
               onChange={(e) => {
                 const anio = Number(e.target.value)
                 setSelectedYear(anio)
-                const mesActualTexto = selectedPeriod.split(' ')[0]
-                setSelectedPeriod(`${mesActualTexto} ${anio}`)
+                if (selectedPeriod !== 'HOY') {
+                  const mesActualTexto = selectedPeriod.split(' ')[0]
+                  setSelectedPeriod(`${mesActualTexto} ${anio}`)
+                }
               }}
               className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 appearance-none pr-7 cursor-pointer shadow-xs"
             >
@@ -696,13 +750,14 @@ export default function ReportesPage() {
             <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[#7d776f] pointer-events-none" />
           </div>
 
-          {/* Selector de Mes */}
+          {/* Selector de Mes / Período */}
           <div className="relative">
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
               className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 appearance-none pr-8 cursor-pointer shadow-xs"
             >
+              <option value="HOY">📅 Hoy (Total acumulado a la fecha)</option>
               {mesesData.map((d) => (
                 <option key={d.mes} value={d.mes}>
                   Período: {d.mes}
@@ -1779,6 +1834,7 @@ export default function ReportesPage() {
                   onChange={(e) => setSelectedPeriod(e.target.value)}
                   className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 cursor-pointer shadow-xs"
                 >
+                  <option value="HOY">📅 Hoy (Total acumulado a la fecha)</option>
                   {mesesData.map((d) => (
                     <option key={d.mes} value={d.mes}>
                       {d.mes}
@@ -1818,7 +1874,7 @@ export default function ReportesPage() {
                     Estado Financiero y de Resultados
                   </div>
                   <div className="font-bold text-sm text-purple-800 dark:text-purple-400 print:text-purple-800">
-                    Período: {selectedPeriod}
+                    Período: {selectedPeriod === 'HOY' ? 'Total Acumulado a la Fecha (Hoy)' : selectedPeriod}
                   </div>
                   <div className="text-[11px] text-[#7d776f] print:text-gray-500 font-mono">
                     Gestión: {selectedYear} · Emisión: {fechaSolo(new Date().toISOString())}
@@ -1826,10 +1882,10 @@ export default function ReportesPage() {
                 </div>
               </div>
 
-              {/* Cuadro Resumen Ejecutivo DEL MES SELECCIONADO */}
+              {/* Cuadro Resumen Ejecutivo DEL PERÍODO SELECCIONADO */}
               <div>
                 <div className="text-[11px] font-black uppercase tracking-wider text-purple-900 dark:text-purple-300 print:text-purple-900 mb-2">
-                  Balance Operativo del Período ({selectedPeriod}):
+                  Balance Operativo ({selectedPeriod === 'HOY' ? 'Total Acumulado a la Fecha' : selectedPeriod}):
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 print:bg-gray-50 print:border-gray-300">
@@ -1906,7 +1962,7 @@ export default function ReportesPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <h4 className="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 print:text-emerald-900">
-                    1. Ingresos Percibidos en el Período ({selectedPeriod}):
+                    1. Ingresos Percibidos ({selectedPeriod === 'HOY' ? 'Total Acumulado a la Fecha' : selectedPeriod}):
                   </h4>
                   <span className="text-xs font-mono font-black text-emerald-700 print:text-emerald-800">
                     Total: Bs. {currentPeriodData.ingresos.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
@@ -1950,7 +2006,7 @@ export default function ReportesPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <h4 className="text-xs font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 print:text-rose-900">
-                    2. Egresos Operativos del Período ({selectedPeriod}):
+                    2. Egresos Operativos ({selectedPeriod === 'HOY' ? 'Total Acumulado a la Fecha' : selectedPeriod}):
                   </h4>
                   <span className="text-xs font-mono font-black text-rose-700 print:text-rose-800">
                     Total: Bs. {currentPeriodData.egresos.toLocaleString('es-BO', { minimumFractionDigits: 2 })}

@@ -34,7 +34,6 @@
     ]
   },
   "dependencies": {
-    "frontend": "2.0.0-alpha.4",
-    "next-auth": "^4.24.15"
+    "frontend": "2.0.0-alpha.4"
   }
 }

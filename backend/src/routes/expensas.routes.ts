@@ -442,22 +442,35 @@ expensasRouter.get(
 
 // ── GET /api/v1/expensas/morosos ─────────────────────────────────────────────
 // CA07: Listado de morosos y deudas vencidas por departamento
+// Query param opcional: fechaCorte=YYYY-MM-DD  → muestra deuda acumulada HASTA ese mes inclusive
 expensasRouter.get(
   '/morosos',
   authorizeRoles('Administrador', 'Directorio'),
   async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const ahora = new Date();
+      // Si se pasa fechaCorte (ej: "2026-09-30") usamos ese límite superior;
+      // si no, comparamos contra la fecha actual.
+      const { fechaCorte } = req.query;
+      let fechaLimite: Date;
+      if (typeof fechaCorte === 'string' && fechaCorte.trim() !== '') {
+        // Tomamos el último instante del día indicado (fin del mes de corte)
+        const parsed = new Date(fechaCorte.trim());
+        if (!isNaN(parsed.getTime())) {
+          // Ajustar al último milisegundo del día
+          parsed.setUTCHours(23, 59, 59, 999);
+          fechaLimite = parsed;
+        } else {
+          fechaLimite = new Date();
+        }
+      } else {
+        fechaLimite = new Date();
+      }
 
       const expensasVencidas = await prisma.expensa.findMany({
         where: {
-          OR: [
-            { estado: 'Moroso' },
-            {
-              fechaVencimiento: { lt: ahora },
-              saldoPendiente: { gt: 0 },
-            },
-          ],
+          // Solo expensas cuyo vencimiento sea <= fechaLimite Y aún tienen saldo pendiente
+          fechaVencimiento: { lte: fechaLimite },
+          saldoPendiente: { gt: 0 },
         },
         include: {
           departamento: {
