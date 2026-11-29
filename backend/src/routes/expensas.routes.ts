@@ -386,13 +386,24 @@ expensasRouter.get(
 
 // ── GET /api/v1/expensas/morosos ─────────────────────────────────────────────
 // CA07: Listado de morosos y deudas vencidas por departamento
+// Query param opcional: fechaCorte=YYYY-MM-DD  → muestra deuda acumulada HASTA ese mes inclusive
 expensasRouter.get(
   '/morosos',
   authorizeRoles('Administrador', 'Directorio'),
   async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const resultado = await obtenerListadoMorosos();
-      res.json(resultado);
+      const { fechaCorte } = req.query;
+      let fechaLimite: Date | undefined;
+      if (typeof fechaCorte === 'string' && fechaCorte.trim() !== '') {
+        const corte = fechaCorte.trim();
+        const d = new Date(`${corte}T23:59:59.999Z`);
+        if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== corte) {
+          res.status(400).json({ error: 'Validation Error', message: 'fechaCorte debe ser una fecha válida con formato YYYY-MM-DD' });
+          return;
+        }
+        fechaLimite = d;
+      }
+      res.json(await obtenerListadoMorosos(fechaLimite));
     } catch (err) {
       next(err);
     }

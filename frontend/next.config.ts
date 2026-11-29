@@ -1,7 +1,11 @@
 // frontend/next.config.ts
 import type { NextConfig } from 'next'
+import path from 'node:path'
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: path.resolve(__dirname, '..')
+  },
   transpilePackages: ['@edificio-xyz/database'],
   reactStrictMode: true,
   poweredByHeader: false,

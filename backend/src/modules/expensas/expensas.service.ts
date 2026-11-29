@@ -566,18 +566,18 @@ export async function configurarReglaMora(input: ConfigurarReglaMoraInput) {
       resultado: 'EXITO',
       datosAnteriores: reglaAnterior
         ? {
-            idRegla: reglaAnterior.idRegla,
-            tipoCalculo: (reglaAnterior as any).tipoCalculo ?? 'PORCENTAJE',
-            tasaInteres: Number(reglaAnterior.tasaInteres),
-            montoFijo:
-              (reglaAnterior as any).montoFijo !== null && (reglaAnterior as any).montoFijo !== undefined
-                ? Number((reglaAnterior as any).montoFijo)
-                : null,
-            diaVencimiento: (reglaAnterior as any).diaVencimiento ?? null,
-            diaGeneracion: (reglaAnterior as any).diaGeneracion ?? null,
-            diasGracia: reglaAnterior.diasGracia,
-            activa: reglaAnterior.activa,
-          }
+          idRegla: reglaAnterior.idRegla,
+          tipoCalculo: (reglaAnterior as any).tipoCalculo ?? 'PORCENTAJE',
+          tasaInteres: Number(reglaAnterior.tasaInteres),
+          montoFijo:
+            (reglaAnterior as any).montoFijo !== null && (reglaAnterior as any).montoFijo !== undefined
+              ? Number((reglaAnterior as any).montoFijo)
+              : null,
+          diaVencimiento: (reglaAnterior as any).diaVencimiento ?? null,
+          diaGeneracion: (reglaAnterior as any).diaGeneracion ?? null,
+          diasGracia: reglaAnterior.diasGracia,
+          activa: reglaAnterior.activa,
+        }
         : null,
       datosNuevos: {
         idRegla: nuevaRegla.idRegla,
@@ -915,8 +915,8 @@ export async function crearExtraExpensa(input: CrearExtraExpensaInput) {
       expensa.montoBase !== null && expensa.montoBase !== undefined
         ? expensa.montoBase
         : (Number(expensa.monto) - montoAgua > 0
-            ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
-            : Number(expensa.monto))
+          ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
+          : Number(expensa.monto))
     );
 
     const montoTotalAnterior = Number(expensa.monto);
@@ -1108,8 +1108,8 @@ export async function anularExtraExpensa(idExpensa: number, idExtra: number, idU
       expensa.montoBase !== null && expensa.montoBase !== undefined
         ? expensa.montoBase
         : (Number(expensa.monto) - montoAgua > 0
-            ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
-            : Number(expensa.monto))
+          ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
+          : Number(expensa.monto))
     );
 
     const montoTotalAnterior = Number(expensa.monto);
@@ -1297,16 +1297,11 @@ export async function aplicarAnticiposFIFO(
   return expensa;
 }
 
-export async function obtenerListadoMorosos(ahora: Date = new Date()) {
+export async function obtenerListadoMorosos(fechaLimite: Date = new Date()) {
   const expensasVencidas = await prisma.expensa.findMany({
     where: {
-      OR: [
-        { estado: 'Moroso' },
-        {
-          fechaVencimiento: { lt: ahora },
-          saldoPendiente: { gt: 0 },
-        },
-      ],
+      fechaVencimiento: { lte: fechaLimite },
+      saldoPendiente: { gt: 0 },
     },
     include: {
       departamento: {

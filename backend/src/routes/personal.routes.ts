@@ -65,6 +65,7 @@ const pagoEmpleadoSchema = z.object({
   bonificaciones: z.number().min(0).default(0),
   descuentos: z.number().min(0).default(0),
   idMovimiento: z.number().int().positive().optional(),
+  metodoPago: z.string().optional(),
 });
 
 const modificarSalarioSchema = z.object({
@@ -523,10 +524,79 @@ personalRouter.post(
         return;
       }
 
-      const { periodo, salarioPagado, anticipos, bonificaciones, descuentos, idMovimiento } =
-        result.data;
+      const {
+        periodo,
+        salarioPagado,
+        anticipos,
+        bonificaciones,
+        descuentos,
+        idMovimiento,
+        metodoPago,
+      } = result.data;
 
       const pago = await prisma.$transaction(async (tx) => {
+        let finalIdMovimiento = idMovimiento;
+
+        if (!finalIdMovimiento) {
+          // Buscar categoría de Egreso para Salarios / Sueldos
+          const categoriaSueldos =
+            (await tx.categoriaMovimiento.findFirst({
+              where: {
+                tipo: 'Egreso',
+                nombre: { contains: 'Salario', mode: 'insensitive' },
+              },
+            })) ||
+            (await tx.categoriaMovimiento.findFirst({
+              where: {
+                tipo: 'Egreso',
+                nombre: { contains: 'Sueldo', mode: 'insensitive' },
+              },
+            })) ||
+            (await tx.categoriaMovimiento.findFirst({
+              where: { tipo: 'Egreso' },
+            }));
+
+          const neto =
+            Number(salarioPagado) +
+            Number(bonificaciones || 0) -
+            Number(anticipos || 0) -
+            Number(descuentos || 0);
+          const montoEgreso = neto > 0 ? neto : Number(salarioPagado);
+
+          const nombreEmpleado = `${empleado.nombres} ${empleado.apellidos}`.trim();
+          const periodoDate = new Date(periodo);
+          const mesAnioStr = periodoDate.toLocaleDateString('es-ES', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          });
+
+          const nuevoMovimiento = await tx.movimiento.create({
+            data: {
+              tipo: 'Egreso',
+              idCategoria: categoriaSueldos ? categoriaSueldos.idCategoria : 5,
+              monto: Math.round(montoEgreso * 100) / 100,
+              descripcion: `Pago de sueldo - ${nombreEmpleado} (${mesAnioStr})`,
+              fecha: new Date(),
+              tercero: nombreEmpleado,
+              metodoPago: metodoPago || 'Transferencia',
+              idUsuarioRegistro: req.user?.idUsuario ?? null,
+            },
+          });
+
+          await auditoriaService.registrarEvento({
+            tablaAfectada: 'movimientos',
+            idRegistro: nuevoMovimiento.idMovimiento.toString(),
+            accion: 'CREAR_MOVIMIENTO',
+            resultado: 'EXITO',
+            datosNuevos: nuevoMovimiento,
+            idUsuario: req.user?.idUsuario ?? null,
+            tx,
+          });
+
+          finalIdMovimiento = nuevoMovimiento.idMovimiento;
+        }
+
         const nuevoPago = await tx.pagoEmpleado.create({
           data: {
             idEmpleado: id,
@@ -535,10 +605,11 @@ personalRouter.post(
             anticipos,
             bonificaciones,
             descuentos,
-            idMovimiento,
+            idMovimiento: finalIdMovimiento,
           },
           include: {
             empleado: { select: { nombres: true, apellidos: true, cargo: true } },
+            movimiento: true,
           },
         });
 
