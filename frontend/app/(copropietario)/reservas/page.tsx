@@ -95,8 +95,7 @@ const COMMON_AREAS: CommonArea[] = [
       'Visicooler / Congeladora cervecera',
       'Lavaplatos y mesón de apoyo'
     ],
-    badgeColor:
-      'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
+    badgeColor: 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
   },
   {
     id: 'salon',
@@ -115,8 +114,7 @@ const COMMON_AREAS: CommonArea[] = [
       'Cocineta equipada con microondas',
       'Batería de baños privados H/M'
     ],
-    badgeColor:
-      'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-800'
+    badgeColor: 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-800'
   },
   {
     id: 'piscina',
@@ -135,8 +133,7 @@ const COMMON_AREAS: CommonArea[] = [
       'Vestidores H/M y lockers',
       'Salvavidas reglamentarios'
     ],
-    badgeColor:
-      'bg-cyan-100 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800'
+    badgeColor: 'bg-cyan-100 dark:bg-cyan-950/60 text-cyan-800 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800'
   },
   {
     id: 'cowork',
@@ -155,77 +152,20 @@ const COMMON_AREAS: CommonArea[] = [
       'Pizarra acrílica de trabajo',
       'Tomas eléctricas y USB dedicadas'
     ],
-    badgeColor:
-      'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
+    badgeColor: 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
   }
 ]
 
 // Unidades por defecto si no hay conexión o carga inicial
 const DEFAULT_DEPARTAMENTOS: DepartamentoUnidad[] = [
-  {
-    idDepartamento: 101,
-    numero: '101',
-    piso: 1,
-    areaM2: 75,
-    estado: 'Disponible',
-    tipologia: 'Tipo A'
-  },
-  {
-    idDepartamento: 102,
-    numero: '102',
-    piso: 1,
-    areaM2: 85,
-    estado: 'Ocupado',
-    tipologia: 'Tipo B'
-  },
-  {
-    idDepartamento: 103,
-    numero: '103',
-    piso: 1,
-    areaM2: 95,
-    estado: 'Disponible',
-    tipologia: 'Tipo C'
-  },
-  {
-    idDepartamento: 201,
-    numero: '201',
-    piso: 2,
-    areaM2: 75,
-    estado: 'Disponible',
-    tipologia: 'Tipo A'
-  },
-  {
-    idDepartamento: 202,
-    numero: '202',
-    piso: 2,
-    areaM2: 85,
-    estado: 'Ocupado',
-    tipologia: 'Tipo B'
-  },
-  {
-    idDepartamento: 301,
-    numero: '301',
-    piso: 3,
-    areaM2: 120,
-    estado: 'Disponible',
-    tipologia: 'Tipo C'
-  },
-  {
-    idDepartamento: 302,
-    numero: '302',
-    piso: 3,
-    areaM2: 85,
-    estado: 'Ocupado',
-    tipologia: 'Tipo B'
-  },
-  {
-    idDepartamento: 401,
-    numero: '401',
-    piso: 4,
-    areaM2: 130,
-    estado: 'Disponible',
-    tipologia: 'Tipo C'
-  }
+  { idDepartamento: 101, numero: '101', piso: 1, areaM2: 75, estado: 'Disponible', tipologia: 'Tipo A' },
+  { idDepartamento: 102, numero: '102', piso: 1, areaM2: 85, estado: 'Ocupado', tipologia: 'Tipo B' },
+  { idDepartamento: 103, numero: '103', piso: 1, areaM2: 95, estado: 'Disponible', tipologia: 'Tipo C' },
+  { idDepartamento: 201, numero: '201', piso: 2, areaM2: 75, estado: 'Disponible', tipologia: 'Tipo A' },
+  { idDepartamento: 202, numero: '202', piso: 2, areaM2: 85, estado: 'Ocupado', tipologia: 'Tipo B' },
+  { idDepartamento: 301, numero: '301', piso: 3, areaM2: 120, estado: 'Disponible', tipologia: 'Tipo C' },
+  { idDepartamento: 302, numero: '302', piso: 3, areaM2: 85, estado: 'Ocupado', tipologia: 'Tipo B' },
+  { idDepartamento: 401, numero: '401', piso: 4, areaM2: 130, estado: 'Disponible', tipologia: 'Tipo C' }
 ]
 
 const INITIAL_RESERVATIONS: Reservation[] = [
@@ -264,9 +204,7 @@ export default function ReservasPage() {
   const [isLoadingDeptos, setIsLoadingDeptos] = useState<boolean>(true)
   const [reservations, setReservations] = useState<Reservation[]>(INITIAL_RESERVATIONS)
   const [isNewModalOpen, setIsNewModalOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'HABITACIONES' | 'AREAS' | 'MIS_RESERVAS'>(
-    'HABITACIONES'
-  )
+  const [activeTab, setActiveTab] = useState<'HABITACIONES' | 'AREAS' | 'MIS_RESERVAS'>('HABITACIONES')
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   // Filtros de Habitaciones
@@ -431,7 +369,9 @@ export default function ReservasPage() {
 
   const handleCancelReservation = (id: string) => {
     if (confirm('¿Está seguro de cancelar esta solicitud de reserva?')) {
-      setReservations(reservations.map((r) => (r.id === id ? { ...r, estado: 'CANCELADA' } : r)))
+      setReservations(
+        reservations.map((r) => (r.id === id ? { ...r, estado: 'CANCELADA' } : r))
+      )
       setSuccessMessage('Reserva cancelada correctamente.')
       setTimeout(() => setSuccessMessage(null), 4000)
     }
@@ -466,17 +406,14 @@ export default function ReservasPage() {
             Disponibilidad de Habitaciones y Espacios
           </h1>
           <p className="text-xs sm:text-sm text-[#66615b] dark:text-slate-400 mt-0.5 sm:mt-1 leading-snug">
-            Consulta en tiempo real qué habitaciones y áreas comunes tienen espacio libre y solicita
-            reservas.
+            Consulta en tiempo real qué habitaciones y áreas comunes tienen espacio libre y solicita reservas.
           </p>
         </div>
 
         <button
           onClick={() => {
             setFormTargetType('HABITACION')
-            setFormTargetId(
-              departamentos[0]?.idDepartamento ? String(departamentos[0].idDepartamento) : '101'
-            )
+            setFormTargetId(departamentos[0]?.idDepartamento ? String(departamentos[0].idDepartamento) : '101')
             setFormTurno('Estadía Temporal (Check-in 14:00 - Check-out 11:00)')
             setFormInvitados(2)
             setFormMotivo('')
@@ -543,40 +480,37 @@ export default function ReservasPage() {
       </div>
 
       {/* Tabs Móviles Adaptativas */}
-      <div className="grid grid-cols-3 p-1 bg-[#ded8cc] dark:bg-slate-800 rounded-2xl border border-[#cec8bc] dark:border-slate-700">
+      <div className="grid grid-cols-3 p-1 bg-[#ded8cc] dark:bg-slate-800 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-700">
         <button
           onClick={() => setActiveTab('HABITACIONES')}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all min-h-[42px] cursor-pointer ${
-            activeTab === 'HABITACIONES'
-              ? 'bg-emerald-700 text-white shadow-sm'
-              : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
-          }`}
+          className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-1 sm:px-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition-all min-h-[38px] sm:min-h-[42px] cursor-pointer ${activeTab === 'HABITACIONES'
+            ? 'bg-emerald-700 text-white shadow-sm'
+            : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
+            }`}
         >
-          <BedDouble className="w-4 h-4 shrink-0" />
+          <BedDouble className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Habitaciones ({departamentos.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('AREAS')}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all min-h-[42px] cursor-pointer ${
-            activeTab === 'AREAS'
-              ? 'bg-emerald-700 text-white shadow-sm'
-              : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
-          }`}
+          className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-1 sm:px-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition-all min-h-[38px] sm:min-h-[42px] cursor-pointer ${activeTab === 'AREAS'
+            ? 'bg-emerald-700 text-white shadow-sm'
+            : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
+            }`}
         >
-          <Calendar className="w-4 h-4 shrink-0" />
+          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Áreas Comunes</span>
         </button>
 
         <button
           onClick={() => setActiveTab('MIS_RESERVAS')}
-          className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all min-h-[42px] cursor-pointer ${
-            activeTab === 'MIS_RESERVAS'
-              ? 'bg-emerald-700 text-white shadow-sm'
-              : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
-          }`}
+          className={`flex items-center justify-center gap-1 sm:gap-1.5 py-2 sm:py-2.5 px-1 sm:px-2 rounded-lg sm:rounded-xl text-[11px] sm:text-sm font-bold transition-all min-h-[38px] sm:min-h-[42px] cursor-pointer ${activeTab === 'MIS_RESERVAS'
+            ? 'bg-emerald-700 text-white shadow-sm'
+            : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
+            }`}
         >
-          <Clock className="w-4 h-4 shrink-0" />
+          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Mis Reservas ({reservations.length})</span>
         </button>
       </div>
@@ -597,11 +531,10 @@ export default function ReservasPage() {
                   <button
                     key={pill.id}
                     onClick={() => setFiltroEspacio(pill.id as any)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border cursor-pointer ${
-                      filtroEspacio === pill.id
-                        ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                        : 'bg-white/70 dark:bg-slate-800 text-[#5c5750] dark:text-slate-300 border-[#cec8bc] dark:border-slate-700 hover:border-emerald-600'
-                    }`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border cursor-pointer ${filtroEspacio === pill.id
+                      ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                      : 'bg-white/70 dark:bg-slate-800 text-[#5c5750] dark:text-slate-300 border-[#cec8bc] dark:border-slate-700 hover:border-emerald-600'
+                      }`}
                   >
                     {pill.label}
                   </button>
@@ -645,12 +578,8 @@ export default function ReservasPage() {
           ) : departamentosFiltrados.length === 0 ? (
             <div className="p-8 text-center text-[#7d776f] dark:text-slate-400 rounded-2xl bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800">
               <DoorOpen className="w-10 h-10 mx-auto text-[#cec8bc] dark:text-slate-700 mb-2" />
-              <p className="font-bold text-sm">
-                No se encontraron habitaciones con los filtros seleccionados.
-              </p>
-              <p className="text-xs mt-1">
-                Prueba seleccionando &quot;Todas las Habitaciones&quot; o borrando el buscador.
-              </p>
+              <p className="font-bold text-sm">No se encontraron habitaciones con los filtros seleccionados.</p>
+              <p className="text-xs mt-1">Prueba seleccionando &quot;Todas las Habitaciones&quot; o borrando el buscador.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
@@ -662,22 +591,20 @@ export default function ReservasPage() {
                 return (
                   <div
                     key={depto.idDepartamento}
-                    className={`rounded-2xl border p-4 shadow-xs flex flex-col justify-between transition-all ${
-                      esLibre
-                        ? 'bg-white/80 dark:bg-slate-900/90 border-emerald-300 dark:border-emerald-800/80 hover:shadow-md'
-                        : 'bg-[#ede9e1]/70 dark:bg-slate-900/50 border-[#cec8bc] dark:border-slate-800 opacity-90'
-                    }`}
+                    className={`rounded-2xl border p-4 shadow-xs flex flex-col justify-between transition-all ${esLibre
+                      ? 'bg-white/80 dark:bg-slate-900/90 border-emerald-300 dark:border-emerald-800/80 hover:shadow-md'
+                      : 'bg-[#ede9e1]/70 dark:bg-slate-900/50 border-[#cec8bc] dark:border-slate-800 opacity-90'
+                      }`}
                   >
                     <div>
                       {/* Cabecera con Número de Puerta y Badge de Disponibilidad */}
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="flex items-center gap-2">
                           <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm text-white shadow-xs ${
-                              esLibre
-                                ? 'bg-emerald-600 dark:bg-emerald-700'
-                                : 'bg-slate-600 dark:bg-slate-700'
-                            }`}
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm text-white shadow-xs ${esLibre
+                              ? 'bg-emerald-600 dark:bg-emerald-700'
+                              : 'bg-slate-600 dark:bg-slate-700'
+                              }`}
                           >
                             {depto.numero}
                           </div>
@@ -692,16 +619,14 @@ export default function ReservasPage() {
                         </div>
 
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${
-                            esLibre
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
-                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-300 dark:border-rose-700'
-                          }`}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${esLibre
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                            : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-300 dark:border-rose-700'
+                            }`}
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              esLibre ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full ${esLibre ? 'bg-emerald-600 animate-pulse' : 'bg-rose-600'
+                              }`}
                           ></span>
                           {esLibre ? 'Espacio Libre' : 'Sin Espacio'}
                         </span>
@@ -710,17 +635,13 @@ export default function ReservasPage() {
                       {/* Detalles de la Habitación / Departamento */}
                       <div className="grid grid-cols-2 gap-2 my-3 py-2 border-y border-[#cec8bc]/70 dark:border-slate-800 text-[11px]">
                         <div>
-                          <span className="text-[#7d776f] dark:text-slate-400 block">
-                            Superficie:
-                          </span>
+                          <span className="text-[#7d776f] dark:text-slate-400 block">Superficie:</span>
                           <strong className="text-[#262422] dark:text-white font-mono">
                             {depto.areaM2 ? `${depto.areaM2} m²` : '80 m²'}
                           </strong>
                         </div>
                         <div>
-                          <span className="text-[#7d776f] dark:text-slate-400 block">
-                            Capacidad:
-                          </span>
+                          <span className="text-[#7d776f] dark:text-slate-400 block">Capacidad:</span>
                           <strong className="text-[#262422] dark:text-white">
                             {depto.areaM2 && depto.areaM2 > 100 ? '4-5 pers.' : '2-3 pers.'}
                           </strong>
@@ -790,25 +711,17 @@ export default function ReservasPage() {
                   <div className="grid grid-cols-2 gap-2 my-3 py-2.5 border-y border-[#cec8bc] dark:border-slate-800 text-xs">
                     <div className="flex items-center gap-1.5 text-[#262422] dark:text-slate-200">
                       <Users className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>
-                        Capacidad: <strong>{area.capacity} pers.</strong>
-                      </span>
+                      <span>Capacidad: <strong>{area.capacity} pers.</strong></span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[#262422] dark:text-slate-200">
                       <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span className="truncate">{area.horario.split('(')[0]}</span>
                     </div>
                     <div className="text-[11px] text-[#7d776f] dark:text-slate-400">
-                      Garantía:{' '}
-                      <strong className="text-[#262422] dark:text-white">
-                        Bs. {area.costoGarantia}
-                      </strong>
+                      Garantía: <strong className="text-[#262422] dark:text-white">Bs. {area.costoGarantia}</strong>
                     </div>
                     <div className="text-[11px] text-[#7d776f] dark:text-slate-400">
-                      Limpieza:{' '}
-                      <strong className="text-[#262422] dark:text-white">
-                        Bs. {area.costoLimpieza}
-                      </strong>
+                      Limpieza: <strong className="text-[#262422] dark:text-white">Bs. {area.costoLimpieza}</strong>
                     </div>
                   </div>
 
@@ -847,9 +760,7 @@ export default function ReservasPage() {
             <div className="p-8 text-center text-[#7d776f] dark:text-slate-400">
               <CalendarCheck className="w-10 h-10 mx-auto text-[#cec8bc] dark:text-slate-700 mb-2" />
               <p className="font-bold text-sm">No tienes solicitudes de reserva registradas.</p>
-              <p className="text-xs mt-1">
-                Selecciona una habitación o área común para consultar y agendar un turno.
-              </p>
+              <p className="text-xs mt-1">Selecciona una habitación o área común para consultar y agendar un turno.</p>
             </div>
           ) : (
             <div className="divide-y divide-[#cec8bc] dark:divide-slate-800">
@@ -869,13 +780,12 @@ export default function ReservasPage() {
                           {res.id}
                         </span>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
-                            isConfirmed
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
-                              : isPending
-                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
-                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-700'
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${isConfirmed
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
+                            : isPending
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-700'
+                            }`}
                         >
                           {res.estado}
                         </span>
@@ -944,9 +854,7 @@ export default function ReservasPage() {
       <button
         onClick={() => {
           setFormTargetType('HABITACION')
-          setFormTargetId(
-            departamentos[0]?.idDepartamento ? String(departamentos[0].idDepartamento) : '101'
-          )
+          setFormTargetId(departamentos[0]?.idDepartamento ? String(departamentos[0].idDepartamento) : '101')
           setFormTurno('Estadía Temporal (Check-in 14:00 - Check-out 11:00)')
           setFormInvitados(2)
           setFormMotivo('')
@@ -997,19 +905,14 @@ export default function ReservasPage() {
                     type="button"
                     onClick={() => {
                       setFormTargetType('HABITACION')
-                      setFormTargetId(
-                        departamentos[0]?.idDepartamento
-                          ? String(departamentos[0].idDepartamento)
-                          : '101'
-                      )
+                      setFormTargetId(departamentos[0]?.idDepartamento ? String(departamentos[0].idDepartamento) : '101')
                       setFormTurno('Estadía Temporal (Check-in 14:00 - Check-out 11:00)')
                       setFormInvitados(2)
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
-                      formTargetType === 'HABITACION'
-                        ? 'bg-emerald-700 text-white shadow-xs'
-                        : 'text-[#5c5750] dark:text-slate-300'
-                    }`}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${formTargetType === 'HABITACION'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-[#5c5750] dark:text-slate-300'
+                      }`}
                   >
                     Habitación / Dpto
                   </button>
@@ -1021,11 +924,10 @@ export default function ReservasPage() {
                       setFormTurno('Turno Noche (18:00 - 23:00)')
                       setFormInvitados(10)
                     }}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
-                      formTargetType === 'AREA_COMUN'
-                        ? 'bg-emerald-700 text-white shadow-xs'
-                        : 'text-[#5c5750] dark:text-slate-300'
-                    }`}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${formTargetType === 'AREA_COMUN'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-[#5c5750] dark:text-slate-300'
+                      }`}
                   >
                     Área Común
                   </button>
@@ -1035,9 +937,7 @@ export default function ReservasPage() {
               {/* Selector de Unidad o Área */}
               <div>
                 <label className="block text-xs font-bold text-[#5c5750] dark:text-slate-300 mb-1">
-                  {formTargetType === 'HABITACION'
-                    ? 'Habitación / Dpto a Reservar *'
-                    : 'Área Común a Reservar *'}
+                  {formTargetType === 'HABITACION' ? 'Habitación / Dpto a Reservar *' : 'Área Común a Reservar *'}
                 </label>
                 {formTargetType === 'HABITACION' ? (
                   <select
@@ -1051,8 +951,7 @@ export default function ReservasPage() {
                         d.estado?.toLowerCase() === 'desocupado'
                       return (
                         <option key={d.idDepartamento} value={String(d.idDepartamento)}>
-                          Dpto #{d.numero} (Piso {d.piso || 1} • {d.tipologia || 'General'} •{' '}
-                          {libre ? '✓ Con Espacio' : '✗ Sin Espacio'})
+                          Dpto #{d.numero} (Piso {d.piso || 1} • {d.tipologia || 'General'} • {libre ? '✓ Con Espacio' : '✗ Sin Espacio'})
                         </option>
                       )
                     })}
@@ -1107,21 +1006,11 @@ export default function ReservasPage() {
                       </>
                     ) : (
                       <>
-                        <option value="Turno Mañana (09:00 - 13:00)">
-                          Turno Mañana (09:00 - 13:00)
-                        </option>
-                        <option value="Turno Almuerzo (11:00 - 16:00)">
-                          Turno Almuerzo (11:00 - 16:00)
-                        </option>
-                        <option value="Turno Tarde (14:00 - 18:00)">
-                          Turno Tarde (14:00 - 18:00)
-                        </option>
-                        <option value="Turno Noche (18:00 - 23:00)">
-                          Turno Noche (18:00 - 23:00)
-                        </option>
-                        <option value="Jornada Completa (12:00 - 23:30)">
-                          Jornada Completa (12:00 - 23:30)
-                        </option>
+                        <option value="Turno Mañana (09:00 - 13:00)">Turno Mañana (09:00 - 13:00)</option>
+                        <option value="Turno Almuerzo (11:00 - 16:00)">Turno Almuerzo (11:00 - 16:00)</option>
+                        <option value="Turno Tarde (14:00 - 18:00)">Turno Tarde (14:00 - 18:00)</option>
+                        <option value="Turno Noche (18:00 - 23:00)">Turno Noche (18:00 - 23:00)</option>
+                        <option value="Jornada Completa (12:00 - 23:30)">Jornada Completa (12:00 - 23:30)</option>
                       </>
                     )}
                   </select>
@@ -1162,8 +1051,7 @@ export default function ReservasPage() {
                   Reglamento de Convivencia y Garantía
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  El uso de habitaciones y áreas comunes requiere verificación previa y cumplimiento
-                  de las normas de convivencia del Edificio XYZ.
+                  El uso de habitaciones y áreas comunes requiere verificación previa y cumplimiento de las normas de convivencia del Edificio XYZ.
                 </p>
               </div>
 

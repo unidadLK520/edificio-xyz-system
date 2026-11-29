@@ -207,7 +207,7 @@ export default function DepartamentosPage() {
   }
 
   return (
-    <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 sm:space-y-6">
+    <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-3.5 sm:space-y-6">
       <DepartamentosHeader
         successToast={successToast} apiError={apiError} onRetry={fetchUnidades}
         totalDeptos={deptosDisponibles.length} totalParqueos={parqueosDisponibles.length}
