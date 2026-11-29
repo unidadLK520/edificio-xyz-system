@@ -169,6 +169,7 @@ interface Cargo {
     capital: number;
     agua: number;
     anticipo: number;
+    anticipoAplicado: number;
     mesesMora: number;
     mora: number;
     total: number;
@@ -235,10 +236,15 @@ cobroRouter.get(
                 if (!ultimoPeriodo || periodo > ultimoPeriodo) ultimoPeriodo = periodo;
                 if (periodo > fecha) continue;
                 const capital = calcularCapitalPendiente(e);
-                if (capital <= 0) continue;
+                const anticipoAplicado = round2(
+                    (e.aplicacionesAnticipos || [])
+                        .filter((a) => !a.pago || !a.pago.anulado)
+                        .reduce((acc, a) => acc + Number(a.monto || 0), 0)
+                );
+                if (capital <= 0 && anticipoAplicado <= 0) continue;
                 let mesesMora = 0;
                 let mora = 0;
-                if (regla || Number(e.tasaInteresMora || 0) > 0) {
+                if (capital > 0 && (regla || Number(e.tasaInteresMora || 0) > 0)) {
                     const m = calcularMoraExpensa({
                         capitalPendiente: capital,
                         fechaVencimiento: e.fechaVencimiento,
@@ -257,6 +263,7 @@ cobroRouter.get(
                     capital,
                     agua: 0,
                     anticipo: 0,
+                    anticipoAplicado,
                     mesesMora,
                     mora,
                     total: round2(capital + mora),
@@ -323,6 +330,7 @@ cobroRouter.get(
                         capital: c.capital,
                         agua: aguaMensual,
                         anticipo: c.anticipo,
+                        anticipoAplicado: 0,
                         mesesMora: m.mesesMora,
                         mora: m.moraAcumulada,
                         total: round2(c.capital - c.anticipo + m.moraAcumulada),
@@ -343,7 +351,10 @@ cobroRouter.get(
             const anticiposAFavor = Math.max(0, round2(anticiposLista.reduce((a, p) => a + p.saldo, 0)));
             const anticiposAplicados = round2(cargos.reduce((a, c) => a + c.anticipo, 0));
             const restante = Math.max(0, round2(restantesAnticipos.reduce((a, r) => a + r, 0)));
-            const ultimoConAnticipo = [...cargos].reverse().find((c) => c.anticipo > 0);
+            const aplicadoEnEmitidas = round2(
+                cargos.filter((c) => c.tipo === 'EXISTENTE').reduce((a, c) => a + c.anticipoAplicado, 0)
+            );
+            const ultimoConAnticipo = [...cargos].reverse().find((c) => c.anticipo > 0 || c.anticipoAplicado > 0);
             const cubreHasta = ultimoConAnticipo ? ultimoConAnticipo.periodo : null;
             if (anticiposAFavor > 0 && anticiposAplicados === 0 && anticiposLista.some((a) => a.saldo > 0 && a.vigenteDesde !== null)) {
                 avisos.push('Tiene un anticipo a favor que aún no está vigente en el rango proyectado.');
@@ -359,6 +370,7 @@ cobroRouter.get(
                 anticipo: {
                     restante,
                     cubreHasta,
+                    aplicadoEnEmitidas,
                 },
                 aguaSugerida: ultima ? Number(ultima.montoAgua) : null,
                 totales: {

@@ -15,6 +15,7 @@ interface CargoProyeccion {
   capital: number
   agua: number
   anticipo: number
+  anticipoAplicado?: number
   mesesMora: number
   mora: number
   total: number
@@ -36,6 +37,7 @@ interface ProyeccionResponse {
   anticipo?: {
     restante: number
     cubreHasta: string | null
+    aplicadoEnEmitidas?: number
   }
   aguaSugerida: number | null
   totales: TotalesProyeccion
@@ -274,8 +276,23 @@ export default function ProyeccionDeuda({
                       <td className="py-2 px-2.5 text-right font-mono text-[#5c5750] dark:text-slate-400">
                         {c.agua > 0 ? `Bs. ${c.agua.toFixed(2)}` : '—'}
                       </td>
-                      <td className="py-2 px-2.5 text-right font-mono text-emerald-700 dark:text-emerald-400">
-                        {c.anticipo > 0 ? `-Bs. ${c.anticipo.toFixed(2)}` : '—'}
+                      <td className="py-2 px-2.5 text-right font-mono">
+                        {c.tipo === 'EXISTENTE' ? (
+                          (c.anticipoAplicado ?? 0) > 0 ? (
+                            <span
+                              className="text-[#7d776f] dark:text-slate-400"
+                              title="Ya aplicado a esta expensa; el capital mostrado ya lo descuenta"
+                            >
+                              -Bs. {(c.anticipoAplicado ?? 0).toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="text-[#7d776f] dark:text-slate-400">—</span>
+                          )
+                        ) : c.anticipo > 0 ? (
+                          <span className="text-emerald-700 dark:text-emerald-400">-Bs. {c.anticipo.toFixed(2)}</span>
+                        ) : (
+                          <span className="text-[#7d776f] dark:text-slate-400">—</span>
+                        )}
                       </td>
                       <td className="py-2 px-2.5 text-right font-mono">
                         {c.mora > 0 ? (
@@ -366,6 +383,12 @@ export default function ProyeccionDeuda({
                 <span>Anticipo disponible:</span>
                 <span className="font-bold text-amber-800 dark:text-amber-300">
                   Bs. {proyeccion.anticiposAFavor.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
+                <span>Aplicado en expensas emitidas:</span>
+                <span className="font-bold text-[#7d776f] dark:text-slate-400">
+                  Bs. {(proyeccion.anticipo.aplicadoEnEmitidas ?? 0).toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
