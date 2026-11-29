@@ -45,7 +45,7 @@ const cuentaBancariaUpdateSchema = z.object({
  * Helper para calcular saldo de una cuenta:
  * Saldo = saldo_inicial + depósitos − retiros (NO usar saldo_actual)
  */
-async function calcularSaldoCuenta(idCuenta: number, saldoInicialBase: number): Promise<{
+export async function calcularSaldoCuenta(idCuenta: number, saldoInicialBase: number): Promise<{
   saldoCalculado: number;
   totalDepositos: number;
   totalRetiros: number;

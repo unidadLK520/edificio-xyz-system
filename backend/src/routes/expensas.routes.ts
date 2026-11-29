@@ -23,6 +23,7 @@ import {
   calcularMoraExpensa,
   fechaYMDLaPaz,
   aplicarAnticiposFIFO,
+  obtenerListadoMorosos,
 } from '../modules/expensas';
 
 export const expensasRouter: IRouter = Router();
@@ -390,68 +391,8 @@ expensasRouter.get(
   authorizeRoles('Administrador', 'Directorio'),
   async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const ahora = new Date();
-
-      const expensasVencidas = await prisma.expensa.findMany({
-        where: {
-          OR: [
-            { estado: 'Moroso' },
-            {
-              fechaVencimiento: { lt: ahora },
-              saldoPendiente: { gt: 0 },
-            },
-          ],
-        },
-        include: {
-          departamento: {
-            include: {
-              propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
-            },
-          },
-          pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
-          aplicacionesAnticipos: { include: { pago: true } },
-        },
-        orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
-      });
-
-      // Agrupar por departamento
-      const morososMap = new Map<number, any>();
-
-      expensasVencidas.forEach((exp) => {
-        const dptoId = exp.idDepartamento;
-        if (!morososMap.has(dptoId)) {
-          morososMap.set(dptoId, {
-            idDepartamento: dptoId,
-            numero: exp.departamento.numero,
-            piso: exp.departamento.piso,
-            propietario: exp.departamento.propietario,
-            totalDeuda: 0,
-            expensasMoraCount: 0,
-            detalleExpensas: [],
-          });
-        }
-
-        const info = morososMap.get(dptoId);
-        info.totalDeuda += Number(exp.saldoPendiente);
-        info.expensasMoraCount += 1;
-        info.detalleExpensas.push({
-          idExpensa: exp.idExpensa,
-          periodo: exp.periodo,
-          montoTotal: Number(exp.monto),
-          capitalPendiente: calcularCapitalPendiente(exp),
-          saldoPendiente: Number(exp.saldoPendiente),
-          fechaVencimiento: exp.fechaVencimiento,
-          tasaInteresMora: Number(exp.tasaInteresMora),
-        });
-      });
-
-      const listadoMorosos = Array.from(morososMap.values());
-
-      res.json({
-        totalMorosos: listadoMorosos.length,
-        totalDeudaGeneral: listadoMorosos.reduce((acc, m) => acc + m.totalDeuda, 0),
-        data: listadoMorosos,
-      });
+      const resultado = await obtenerListadoMorosos();
+      res.json(resultado);
     } catch (err) {
       next(err);
     }

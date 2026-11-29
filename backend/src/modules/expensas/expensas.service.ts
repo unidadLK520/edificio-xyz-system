@@ -1297,4 +1297,66 @@ export async function aplicarAnticiposFIFO(
   return expensa;
 }
 
+export async function obtenerListadoMorosos(ahora: Date = new Date()) {
+  const expensasVencidas = await prisma.expensa.findMany({
+    where: {
+      OR: [
+        { estado: 'Moroso' },
+        {
+          fechaVencimiento: { lt: ahora },
+          saldoPendiente: { gt: 0 },
+        },
+      ],
+    },
+    include: {
+      departamento: {
+        include: {
+          propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
+        },
+      },
+      pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+      aplicacionesAnticipos: { include: { pago: true } },
+    },
+    orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
+  });
+
+  const morososMap = new Map<number, any>();
+
+  expensasVencidas.forEach((exp) => {
+    const dptoId = exp.idDepartamento;
+    if (!morososMap.has(dptoId)) {
+      morososMap.set(dptoId, {
+        idDepartamento: dptoId,
+        numero: exp.departamento.numero,
+        piso: exp.departamento.piso,
+        propietario: exp.departamento.propietario,
+        totalDeuda: 0,
+        expensasMoraCount: 0,
+        detalleExpensas: [],
+      });
+    }
+
+    const info = morososMap.get(dptoId);
+    info.totalDeuda += Number(exp.saldoPendiente);
+    info.expensasMoraCount += 1;
+    info.detalleExpensas.push({
+      idExpensa: exp.idExpensa,
+      periodo: exp.periodo,
+      montoTotal: Number(exp.monto),
+      capitalPendiente: calcularCapitalPendiente(exp),
+      saldoPendiente: Number(exp.saldoPendiente),
+      fechaVencimiento: exp.fechaVencimiento,
+      tasaInteresMora: Number(exp.tasaInteresMora),
+    });
+  });
+
+  const listadoMorosos = Array.from(morososMap.values());
+
+  return {
+    totalMorosos: listadoMorosos.length,
+    totalDeudaGeneral: listadoMorosos.reduce((acc, m) => acc + m.totalDeuda, 0),
+    data: listadoMorosos,
+  };
+}
+
 
