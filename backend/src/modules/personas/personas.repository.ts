@@ -29,7 +29,6 @@ export class PersonasRepository {
             piso: true,
             areaM2: true,
             estado: true,
-            cantidadHabitantes: true,
             parqueos: { select: { idParqueo: true, numero: true } },
             bauleras: { select: { idBaulera: true, numero: true } },
           },
@@ -43,7 +42,6 @@ export class PersonasRepository {
                 numero: true,
                 piso: true,
                 estado: true,
-                cantidadHabitantes: true,
               },
             },
           },
@@ -94,14 +92,14 @@ export class PersonasRepository {
       orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }],
       include: {
         departamentosPropios: {
-          select: { idDepartamento: true, numero: true, cantidadHabitantes: true },
+          select: { idDepartamento: true, numero: true },
         },
         ocupaciones: {
           where: { fechaFin: null },
           select: {
             idOcupacion: true,
             tipoOcupante: true,
-            departamento: { select: { idDepartamento: true, numero: true, cantidadHabitantes: true } },
+            departamento: { select: { idDepartamento: true, numero: true } },
           },
         },
         _count: {
