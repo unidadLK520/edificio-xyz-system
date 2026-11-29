@@ -128,35 +128,37 @@ export default function UsuariosPage() {
   return (
     <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-3.5 sm:space-y-6">
       {/* HEADER DE LA PÁGINA */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#cec8bc] dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-4 pb-2.5 sm:pb-4 border-b border-[#cec8bc] dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-[10px] sm:text-xs font-semibold mb-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-[9px] sm:text-xs font-semibold mb-1">
+            <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Registro Unificado: Personas & Usuarios</span>
           </div>
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
             Gestión de Usuarios y Personas
           </h1>
-          <p className="text-xs sm:text-sm text-[#7d776f] dark:text-slate-400 mt-0.5 sm:mt-1 leading-snug">
+          <p className="text-[11px] sm:text-sm text-[#7d776f] dark:text-slate-400 mt-0.5 sm:mt-1 leading-snug">
             Solo el Administrador puede registrar datos personales (CI/NIT, Nombres, Teléfono) y crear la cuenta asociada.
           </p>
         </div>
 
         {/* BOTONES DE ACCIÓN */}
-        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 w-full md:w-auto">
+        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-2 w-full md:w-auto">
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 bg-indigo-700 hover:bg-indigo-600 active:bg-indigo-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer min-h-[38px] w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-indigo-700 hover:bg-indigo-600 active:bg-indigo-800 text-white font-bold text-xs sm:text-sm rounded-lg sm:rounded-xl shadow-xs transition-all cursor-pointer min-h-[34px] sm:min-h-[38px]"
           >
-            <UserPlus className="w-4 h-4 shrink-0" />
-            <span>Registrar Usuario y Persona</span>
+            <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Registrar Usuario y Persona</span>
+            <span className="sm:hidden">Registrar</span>
           </button>
           <button
             onClick={handleExportPrune}
-            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 sm:py-2.5 bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all cursor-pointer min-h-[38px] w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-lg sm:rounded-xl shadow-xs transition-all cursor-pointer min-h-[34px] sm:min-h-[38px]"
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>Exportar Auditoría</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Exportar Auditoría</span>
+            <span className="sm:hidden">Auditoría</span>
           </button>
         </div>
       </div>
@@ -165,7 +167,7 @@ export default function UsuariosPage() {
       {errorMessage && usuarios.length === 0 && !loading ? (
         <div className="p-6 sm:p-10 text-center rounded-2xl bg-rose-500/5 dark:bg-rose-950/20 border border-rose-500/20 max-w-xl mx-auto space-y-3 shadow-sm">
           <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-            <AlertTriangle className="w-5 h-5" />
+            <AlertTriangle className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm sm:text-base font-bold text-[#262422] dark:text-white">
@@ -177,9 +179,9 @@ export default function UsuariosPage() {
           </div>
           <button
             onClick={fetchUsuarios}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-rose-700 hover:bg-rose-600 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-md"
+            className="inline-flex items-center gap-2 px-3 py-1.5 bg-rose-700 hover:bg-rose-600 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-md"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3 h-3" />
             <span>Reintentar</span>
           </button>
         </div>
@@ -187,9 +189,9 @@ export default function UsuariosPage() {
         <>
           {/* ALERTAS EN CASO DE ERROR/EXITO SECUNDARIO */}
           {errorMessage && (
-            <div className="p-3 sm:p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs sm:text-sm flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+            <div className="p-2.5 sm:p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs sm:text-sm flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <span className="font-bold">Error:</span>
                 <span>{errorMessage}</span>
               </div>
@@ -197,15 +199,15 @@ export default function UsuariosPage() {
                 onClick={() => setErrorMessage('')}
                 className="text-rose-400 hover:text-rose-600 cursor-pointer p-1 rounded-lg hover:bg-rose-500/10 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-3 sm:p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+            <div className="p-2.5 sm:p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <span className="font-bold">Éxito:</span>
                 <span>{successMessage}</span>
               </div>
@@ -213,65 +215,63 @@ export default function UsuariosPage() {
                 onClick={() => setSuccessMessage('')}
                 className="text-emerald-400 hover:text-emerald-600 cursor-pointer p-1 rounded-lg hover:bg-emerald-500/10 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* METRIC CARDS COMPACTAS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-            <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <p className="text-[10px] sm:text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider truncate">
-                Total Cuentas
+          {/* METRIC CARDS ULTRA COMPACTAS */}
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider truncate">
+                Cuentas
               </p>
-              <p className="text-lg sm:text-2xl font-black text-[#262422] dark:text-white mt-0.5 sm:mt-1">{totalUsuarios}</p>
+              <p className="text-base sm:text-2xl font-black text-[#262422] dark:text-white mt-0.5 leading-tight">{totalUsuarios}</p>
             </div>
-            <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <p className="text-[10px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
-                Habilitados (Activos)
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
+                Activos
               </p>
-              <p className="text-lg sm:text-2xl font-black text-emerald-800 dark:text-emerald-400 mt-0.5 sm:mt-1">
+              <p className="text-base sm:text-2xl font-black text-emerald-800 dark:text-emerald-400 mt-0.5 leading-tight">
                 {activos}
               </p>
             </div>
-            <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <p className="text-[10px] sm:text-xs font-semibold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
-                Inhabilitados
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
+                Inactivos
               </p>
-              <p className="text-lg sm:text-2xl font-black text-rose-800 dark:text-rose-400 mt-0.5 sm:mt-1">{inactivos}</p>
+              <p className="text-base sm:text-2xl font-black text-rose-800 dark:text-rose-400 mt-0.5 leading-tight">{inactivos}</p>
             </div>
-            <div className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <p className="text-[10px] sm:text-xs font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider truncate">
-                Administradores
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider truncate">
+                Admins
               </p>
-              <p className="text-lg sm:text-2xl font-black text-indigo-800 dark:text-indigo-400 mt-0.5 sm:mt-1">{admins}</p>
+              <p className="text-base sm:text-2xl font-black text-indigo-800 dark:text-indigo-400 mt-0.5 leading-tight">{admins}</p>
             </div>
           </div>
 
           {/* FILTROS Y BARRA DE BÚSQUEDA */}
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center justify-between bg-[#ede9e1]/80 dark:bg-slate-900/80 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs">
+          <div className="flex items-center gap-1.5 sm:gap-3 bg-[#ede9e1]/80 dark:bg-slate-900/80 p-1.5 sm:p-3 rounded-xl border border-[#cec8bc] dark:border-slate-800 shadow-xs">
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7d776f]" />
+              <Search className="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#7d776f]" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, CI/NIT, usuario o correo..."
+                placeholder="Buscar por nombre, CI, usuario o correo..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#1c1917] dark:text-white placeholder-[#857f76] focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                className="w-full pl-7 sm:pl-8 pr-2.5 py-1 sm:py-2 text-xs sm:text-sm rounded-lg sm:rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#1c1917] dark:text-white placeholder-[#857f76] focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
               />
             </div>
 
-            <div className="flex items-center gap-2 justify-end">
-              <label className="text-xs text-[#7d776f] dark:text-slate-400 font-bold whitespace-nowrap">
-                Rol:
-              </label>
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[10px] text-[#7d776f] dark:text-slate-400 font-bold hidden sm:inline">Rol:</span>
               <select
                 value={filterRole}
                 onChange={(e) => setFilterRole(e.target.value)}
-                className="py-1.5 px-2.5 text-xs font-bold rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                className="py-1 px-1.5 sm:py-2 sm:px-2.5 text-xs font-bold rounded-lg sm:rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-white focus:outline-none cursor-pointer"
               >
-                <option value="TODOS">Todos los roles</option>
-                <option value="ADMINISTRADOR">Administrador</option>
+                <option value="TODOS">Todos</option>
+                <option value="ADMINISTRADOR">Admin</option>
                 <option value="DIRECTORIO">Directorio</option>
                 <option value="CONSULTA">Consulta</option>
                 <option value="COPROPIETARIO">Copropietario</option>
