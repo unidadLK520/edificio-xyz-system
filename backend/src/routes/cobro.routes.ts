@@ -8,6 +8,7 @@ import { authMiddleware, AuthRequest } from '../middlewares/auth.middleware';
 import { authorizeRoles } from '../middlewares/role.middleware';
 import { auditoriaService } from '../modules/auditoria';
 import { calcularCapitalPendiente, calcularMoraExpensa, calcularFechaVencimientoPeriodo } from '../modules/expensas';
+import { repartirAnticiposEnCargos } from '../modules/expensas/anticipos.puro';
 
 export const cobroRouter: IRouter = Router();
 cobroRouter.use(authMiddleware);
@@ -167,6 +168,7 @@ interface Cargo {
     fechaVencimiento: string;
     capital: number;
     agua: number;
+    anticipo: number;
     mesesMora: number;
     mora: number;
     total: number;
@@ -212,7 +214,14 @@ cobroRouter.get(
                 }),
                 prisma.pago.findMany({
                     where: { idDepartamento, esAnticipado: true, anulado: false, idExpensa: null },
-                    select: { montoPagado: true, aplicacionesAnticipo: { select: { monto: true } } },
+                    select: {
+                        idPago: true,
+                        fechaPago: true,
+                        vigenteDesde: true,
+                        montoPagado: true,
+                        aplicacionesAnticipo: { select: { monto: true } },
+                    },
+                    orderBy: [{ fechaPago: 'asc' }, { idPago: 'asc' }],
                 }),
             ]);
             if (!depto) throw new ErrorNegocio(404, 'Departamento no encontrado');
@@ -247,6 +256,7 @@ cobroRouter.get(
                     fechaVencimiento: e.fechaVencimiento.toISOString().slice(0, 10),
                     capital,
                     agua: 0,
+                    anticipo: 0,
                     mesesMora,
                     mora,
                     total: round2(capital + mora),
@@ -254,9 +264,19 @@ cobroRouter.get(
             }
 
             // 2) Períodos futuros aún no emitidos (cuota del tipo + agua estimada)
+            const anticiposLista = anticipos.map((p) => {
+                const aplicado = p.aplicacionesAnticipo.reduce((s, ap) => s + Number(ap.monto), 0);
+                return {
+                    saldo: Math.max(0, round2(Number(p.montoPagado) - aplicado)),
+                    vigenteDesde: p.vigenteDesde ? p.vigenteDesde.toISOString().slice(0, 10) : null,
+                };
+            });
+
             const avisos: string[] = ['No incluye cuotas extra de períodos aún no emitidos.'];
             const montoBase = depto.tipo ? Number(depto.tipo.montoExpensa) : null;
             const diaVenc = regla?.diaVencimiento ?? null;
+            let restantesAnticipos = anticiposLista.map((a) => a.saldo);
+
             if (montoBase === null) {
                 avisos.push('El departamento no tiene tipo asignado: no se proyectan períodos futuros.');
             } else if (!regla || diaVenc === null) {
@@ -265,16 +285,32 @@ cobroRouter.get(
                 const [uy, um] = (ultimoPeriodo ?? hoy).split('-').map(Number);
                 let y = ultimoPeriodo ? (um === 12 ? uy + 1 : uy) : uy;
                 let mes = ultimoPeriodo ? (um === 12 ? 1 : um + 1) : um;
+                const proyectadasBase: Array<{ periodo: string; capital: number; vencimiento: Date }> = [];
                 for (let i = 0; i < 36; i++) {
                     const periodo = `${y}-${dos(mes)}-01`;
                     const diasMes = new Date(Date.UTC(y, mes, 0)).getUTCDate();
                     const generacion = regla.diaGeneracion ? `${y}-${dos(mes)}-${dos(Math.min(regla.diaGeneracion, diasMes))}` : periodo;
                     if (generacion > fecha) break;
-                    const capital = round2(montoBase + aguaMensual);
-                    const vencimiento = calcularFechaVencimientoPeriodo(periodo, diaVenc, null);
+                    proyectadasBase.push({
+                        periodo,
+                        capital: round2(montoBase + aguaMensual),
+                        vencimiento: calcularFechaVencimientoPeriodo(periodo, diaVenc, null),
+                    });
+                    mes += 1;
+                    if (mes > 12) {
+                        mes = 1;
+                        y += 1;
+                    }
+                }
+
+                const reparto = repartirAnticiposEnCargos(anticiposLista, proyectadasBase);
+                restantesAnticipos = reparto.restantes;
+
+                for (const c of reparto.cargos) {
+                    const baseMora = Math.max(0, round2(c.capital - c.anticipo));
                     const m = calcularMoraExpensa({
-                        capitalPendiente: capital,
-                        fechaVencimiento: vencimiento,
+                        capitalPendiente: baseMora,
+                        fechaVencimiento: c.vencimiento,
                         fechaReferencia: fecha,
                         regla,
                         tasaInteresMora: 0,
@@ -282,19 +318,15 @@ cobroRouter.get(
                     cargos.push({
                         tipo: 'PROYECTADA',
                         idExpensa: null,
-                        periodo,
-                        fechaVencimiento: vencimiento.toISOString().slice(0, 10),
-                        capital,
+                        periodo: c.periodo,
+                        fechaVencimiento: c.vencimiento.toISOString().slice(0, 10),
+                        capital: c.capital,
                         agua: aguaMensual,
+                        anticipo: c.anticipo,
                         mesesMora: m.mesesMora,
                         mora: m.moraAcumulada,
-                        total: round2(capital + m.moraAcumulada),
+                        total: round2(c.capital - c.anticipo + m.moraAcumulada),
                     });
-                    mes += 1;
-                    if (mes > 12) {
-                        mes = 1;
-                        y += 1;
-                    }
                 }
                 if (cargos.some((c) => c.tipo === 'PROYECTADA')) {
                     avisos.push(
@@ -305,15 +337,17 @@ cobroRouter.get(
                 }
             }
 
-            // 3) Anticipos a favor aún no aplicados
-            const disponible = anticipos.reduce(
-                (a, p) => a + Number(p.montoPagado) - p.aplicacionesAnticipo.reduce((s, ap) => s + Number(ap.monto), 0),
-                0
-            );
+            // 3) Anticipos a favor y totales
             const capitalTotal = round2(cargos.reduce((a, c) => a + c.capital, 0));
             const moraTotal = round2(cargos.reduce((a, c) => a + c.mora, 0));
-            const anticiposAFavor = Math.max(0, round2(disponible));
-            const anticiposAplicados = Math.min(anticiposAFavor, round2(capitalTotal + moraTotal));
+            const anticiposAFavor = Math.max(0, round2(anticiposLista.reduce((a, p) => a + p.saldo, 0)));
+            const anticiposAplicados = round2(cargos.reduce((a, c) => a + c.anticipo, 0));
+            const restante = Math.max(0, round2(restantesAnticipos.reduce((a, r) => a + r, 0)));
+            const ultimoConAnticipo = [...cargos].reverse().find((c) => c.anticipo > 0);
+            const cubreHasta = ultimoConAnticipo ? ultimoConAnticipo.periodo : null;
+            if (anticiposAFavor > 0 && anticiposAplicados === 0 && anticiposLista.some((a) => a.saldo > 0 && a.vigenteDesde !== null)) {
+                avisos.push('Tiene un anticipo a favor que aún no está vigente en el rango proyectado.');
+            }
             const ultima = existentes.length > 0 ? existentes[existentes.length - 1] : null;
 
             res.json({
@@ -322,6 +356,10 @@ cobroRouter.get(
                 fecha,
                 cargos,
                 anticiposAFavor,
+                anticipo: {
+                    restante,
+                    cubreHasta,
+                },
                 aguaSugerida: ultima ? Number(ultima.montoAgua) : null,
                 totales: {
                     capital: capitalTotal,

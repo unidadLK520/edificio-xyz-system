@@ -1226,7 +1226,7 @@ export async function anularExtraExpensa(idExpensa: number, idExtra: number, idU
  */
 export async function aplicarAnticiposFIFO(
   tx: Prisma.TransactionClient,
-  expensa: { idExpensa: number; idDepartamento: number; monto: any; saldoPendiente: any; estado?: string },
+  expensa: { idExpensa: number; idDepartamento: number; periodo: Date; monto: any; saldoPendiente: any; estado?: string },
   idUsuario?: number | null
 ) {
   let saldoPendiente = Number(expensa.saldoPendiente);
@@ -1241,6 +1241,7 @@ export async function aplicarAnticiposFIFO(
       idExpensa: null,
       esAnticipado: true,
       anulado: false,
+      OR: [{ vigenteDesde: null }, { vigenteDesde: { lte: expensa.periodo } }],
     },
     include: {
       aplicacionesAnticipo: true,
