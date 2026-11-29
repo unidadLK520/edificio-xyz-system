@@ -145,18 +145,18 @@ export default function ResidentesPage() {
 
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="p-3.5 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#ede9e1]/90 dark:bg-slate-900/90 p-5 rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-sm backdrop-blur-md">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-[#ede9e1]/90 dark:bg-slate-900/90 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-sm backdrop-blur-md">
         <div>
-          <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <Users className="w-4 h-4" />
+          <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
+            <Users className="w-3.5 h-3.5" />
             Padrón de Copropiedad (HU 1.4 & HU 2)
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#262422] dark:text-white tracking-tight">
+          <h1 className="text-lg sm:text-2xl font-black text-[#262422] dark:text-white tracking-tight">
             Administración de Residentes y Propietarios
           </h1>
-          <p className="text-xs sm:text-sm text-[#7d776f] dark:text-slate-400">
+          <p className="text-xs sm:text-sm text-[#7d776f] dark:text-slate-400 mt-0.5">
             Control de datos personales, asignación de unidades y registro de ocupantes.
           </p>
         </div>
@@ -164,53 +164,53 @@ export default function ResidentesPage() {
         {!isReadOnly && (
           <button
             onClick={handleOpenCreate}
-            className="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/20 active:scale-95 cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto bg-blue-700 hover:bg-blue-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/20 active:scale-95 cursor-pointer min-h-[40px]"
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             Registrar Residente
           </button>
         )}
       </div>
 
       {/* Tarjetas KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-5 rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold">
-            <Users className="w-6 h-6" />
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-2.5 sm:gap-4">
+          <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold shrink-0">
+            <Users className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block">
-              Total Registrados
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block truncate">
+              Registrados
             </span>
-            <span className="text-2xl font-extrabold text-[#262422] dark:text-white">
+            <span className="text-base sm:text-2xl font-black text-[#262422] dark:text-white leading-tight">
               {total || personas.length}
             </span>
           </div>
         </div>
 
-        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-5 rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
-            <Home className="w-6 h-6" />
+        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-2.5 sm:gap-4">
+          <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
+            <Home className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block truncate">
               Propietarios
             </span>
-            <span className="text-2xl font-extrabold text-[#262422] dark:text-white">
+            <span className="text-base sm:text-2xl font-black text-[#262422] dark:text-white leading-tight">
               {totalPropietarios}
             </span>
           </div>
         </div>
 
-        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-5 rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-400 flex items-center justify-center font-bold">
-            <KeyRound className="w-6 h-6" />
+        <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 p-2.5 sm:p-5 rounded-xl sm:rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs flex items-center gap-2.5 sm:gap-4">
+          <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-400 flex items-center justify-center font-bold shrink-0">
+            <KeyRound className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider block truncate">
               Inquilinos
             </span>
-            <span className="text-2xl font-extrabold text-[#262422] dark:text-white">
+            <span className="text-base sm:text-2xl font-black text-[#262422] dark:text-white leading-tight">
               {totalInquilinos}
             </span>
           </div>
@@ -218,9 +218,9 @@ export default function ResidentesPage() {
       </div>
 
       {/* Barra de Búsqueda y Filtros */}
-      <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 p-4 rounded-2xl shadow-xs flex flex-col sm:flex-row gap-4 items-center justify-between">
+      <div className="bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 p-2.5 sm:p-4 rounded-xl sm:rounded-2xl shadow-xs flex flex-col sm:flex-row gap-2.5 sm:gap-4 items-center justify-between">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7d776f]" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7d776f]" />
           <input
             type="text"
             value={searchTerm}
@@ -229,13 +229,13 @@ export default function ResidentesPage() {
               setPage(1)
             }}
             placeholder="Buscar por CI, Nombre o Apellido..."
-            className="w-full pl-10 pr-4 py-2 bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 text-[#262422] dark:text-slate-100 transition-colors"
+            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 text-[#262422] dark:text-slate-100 transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-semibold text-[#7d776f] dark:text-slate-400 whitespace-nowrap">
-            Filtrar Tipo:
+            Filtrar:
           </label>
           <select
             value={tipoOcupanteFilter}
@@ -243,7 +243,7 @@ export default function ResidentesPage() {
               setTipoOcupanteFilter(e.target.value)
               setPage(1)
             }}
-            className="w-full sm:w-48 px-3 py-2 bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 text-[#262422] dark:text-slate-100 transition-colors"
+            className="w-full sm:w-48 px-2.5 py-1.5 sm:px-3 sm:py-2 bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600 text-[#262422] dark:text-slate-100 transition-colors font-bold"
           >
             <option value="">Todos los residentes</option>
             <option value="Propietario">Solo Propietarios</option>
@@ -260,11 +260,12 @@ export default function ResidentesPage() {
         </div>
       )}
 
-      {/* Tabla de Personas/Residentes */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Tabla y Tarjetas de Personas/Residentes */}
+      <div className="bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 rounded-xl sm:rounded-2xl shadow-sm overflow-hidden">
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-850 text-slate-500 dark:text-slate-400 uppercase text-xs font-semibold tracking-wider border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-[#dfd9ce]/70 dark:bg-slate-850 text-[#7d776f] dark:text-slate-400 uppercase text-xs font-semibold tracking-wider border-b border-[#cec8bc] dark:border-slate-800">
               <tr>
                 <th className="px-6 py-4">CI / NIT</th>
                 <th className="px-6 py-4">Nombre Completo</th>
@@ -274,12 +275,12 @@ export default function ResidentesPage() {
                 <th className="px-6 py-4 text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
+            <tbody className="divide-y divide-[#cec8bc]/50 dark:divide-slate-800 text-[#262422] dark:text-slate-200">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
                     <div className="flex justify-center items-center gap-2">
-                      <svg className="w-5 h-5 animate-spin text-indigo-600" fill="none" viewBox="0 0 24 24">
+                      <svg className="w-5 h-5 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                       </svg>
@@ -370,7 +371,7 @@ export default function ResidentesPage() {
                             title="Ver Ficha Completa del Residente"
                             className="p-1.5 text-[#5c5750] hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-[#ded8cc] dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
 
                           {!isReadOnly && (
@@ -380,7 +381,7 @@ export default function ResidentesPage() {
                                 title="Asignar Departamento"
                                 className="p-1.5 text-[#5c5750] hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-400 hover:bg-[#ded8cc] dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                               >
-                                <Home className="w-4 h-4" />
+                                <Home className="w-3.5 h-3.5" />
                               </button>
 
                               <button
@@ -388,7 +389,7 @@ export default function ResidentesPage() {
                                 title="Editar Datos Personales"
                                 className="p-1.5 text-[#5c5750] hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400 hover:bg-[#ded8cc] dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                               >
-                                <Edit3 className="w-4 h-4" />
+                                <Edit3 className="w-3.5 h-3.5" />
                               </button>
                             </>
                           )}
@@ -400,6 +401,120 @@ export default function ResidentesPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View */}
+        <div className="block md:hidden p-3 space-y-2.5">
+          {loading ? (
+            <div className="py-8 text-center text-xs text-[#7d776f] flex items-center justify-center gap-2">
+              <svg className="w-4 h-4 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+              <span>Cargando padrón...</span>
+            </div>
+          ) : personas.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[#7d776f]">
+              No se encontraron registros de propietarios o inquilinos.
+            </div>
+          ) : (
+            personas.map((p) => {
+              const tienePropios = p.departamentosPropios && p.departamentosPropios.length > 0
+              const tieneInquilino = p.ocupaciones?.some(
+                (o: any) => o.tipoOcupante === 'Inquilino'
+              )
+
+              return (
+                <div
+                  key={`res-card-${p.idPersona}`}
+                  className="p-3 rounded-xl bg-[#dfd9ce]/40 dark:bg-slate-950/40 border border-[#cec8bc] dark:border-slate-800 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2 border-b border-[#cec8bc]/50 dark:border-slate-800 pb-1.5">
+                    <div>
+                      <div className="font-extrabold text-[#262422] dark:text-white text-xs sm:text-sm">
+                        {p.nombres} {p.apellidos}
+                      </div>
+                      <span className="font-mono text-[10px] text-[#7d776f] dark:text-slate-400">
+                        CI: {p.ciNit}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 shrink-0">
+                      {tienePropios && (
+                        <span className="px-2 py-0.5 text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 rounded-full border border-emerald-300">
+                          Propietario
+                        </span>
+                      )}
+                      {tieneInquilino && (
+                        <span className="px-2 py-0.5 text-[9px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 rounded-full border border-blue-300">
+                          Inquilino
+                        </span>
+                      )}
+                      {!tienePropios && !tieneInquilino && (
+                        <span className="px-2 py-0.5 text-[9px] font-semibold bg-[#ded8cc] text-[#5c5750] dark:bg-slate-800 dark:text-slate-400 rounded-full">
+                          Sin Asignación
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    {(p.telefono || p.correo) && (
+                      <div className="text-[11px] text-[#5c5750] dark:text-slate-300 flex items-center gap-2">
+                        {p.telefono && <span className="font-mono">{p.telefono}</span>}
+                        {p.telefono && p.correo && <span>•</span>}
+                        {p.correo && <span className="truncate">{p.correo}</span>}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {p.departamentosPropios?.map((dep: any) => (
+                        <span
+                          key={`mob-prop-${dep.idDepartamento}`}
+                          className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#ded8cc] dark:bg-slate-800 text-[#262422] dark:text-slate-300 rounded border border-[#cec8bc] dark:border-slate-700 inline-flex items-center gap-1"
+                        >
+                          <Home className="w-2.5 h-2.5 text-slate-600 dark:text-slate-400" /> #{dep.numero}
+                        </span>
+                      ))}
+                      {p.ocupaciones?.map((ocu: any) => (
+                        <span
+                          key={`mob-ocu-${ocu.idOcupacion}`}
+                          className="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-100/70 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 rounded border border-blue-200 inline-flex items-center gap-1"
+                        >
+                          <Key className="w-2.5 h-2.5 text-blue-500" /> #{ocu.departamento?.numero || 'N/D'}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-[#cec8bc]/40 dark:border-slate-800/60">
+                    <button
+                      onClick={() => handleOpenFicha(p.idPersona)}
+                      className="px-2 py-1 rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-950/60 dark:text-blue-300 text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" /> Ficha
+                    </button>
+                    {!isReadOnly && (
+                      <>
+                        <button
+                          onClick={() => handleOpenAsignar(p)}
+                          className="p-1 rounded-lg text-emerald-700 hover:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Asignar Departamento"
+                        >
+                          <Home className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(p)}
+                          className="px-2 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3 h-3" /> Editar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })
+          )}
         </div>
 
         {/* Paginación */}

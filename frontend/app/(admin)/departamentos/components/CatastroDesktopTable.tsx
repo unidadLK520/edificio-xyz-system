@@ -21,6 +21,9 @@ const getEstadoBadgeClass = (estado: string) => {
   if (estado === 'Asignado') {
     return 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-300';
   }
+  if (estado === 'Mantenimiento') {
+    return 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-300';
+  }
   return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-300';
 };
 
