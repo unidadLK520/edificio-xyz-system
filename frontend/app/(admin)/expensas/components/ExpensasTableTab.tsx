@@ -118,6 +118,7 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
               <option value="Todos">Estado: Todos</option>
               <option value="Pagado">Pagados</option>
               <option value="Pendiente">Pendientes</option>
+              <option value="Parcial">Pagos Parciales / En Cuotas</option>
               <option value="Moroso">En Mora</option>
             </select>
           </div>
@@ -282,11 +283,13 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
                               : item.estado === 'Pendiente'
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
-                                : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400'
+                                : item.estado === 'Parcial'
+                                  ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-700'
+                                  : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400'
                               }`}
                             title="Click para ver el cálculo y desglose de mora acumulada"
                           >
-                            {item.estado}
+                            {item.estado === 'Parcial' ? 'Parcial (Cuotas)' : item.estado}
                           </button>
                         </td>
 
@@ -344,10 +347,14 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                             ) : (
                               <button
                                 onClick={() => onOpenCobro(item)}
-                                className="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer"
-                                title="Cobrar expensa"
+                                className={`px-2 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer transition-colors ${
+                                  item.estado === 'Parcial'
+                                    ? 'bg-blue-700 hover:bg-blue-800'
+                                    : 'bg-emerald-700 hover:bg-emerald-800'
+                                }`}
+                                title={item.estado === 'Parcial' ? 'Abonar siguiente cuota' : 'Cobrar expensa'}
                               >
-                                Cobrar
+                                {item.estado === 'Parcial' ? 'Abonar Cuota' : 'Cobrar'}
                               </button>
                             )}
 
@@ -412,10 +419,12 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
                           : item.estado === 'Pendiente'
                             ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
-                            : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400'
+                            : item.estado === 'Parcial'
+                              ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-700'
+                              : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-400'
                           }`}
                       >
-                        {item.estado}
+                        {item.estado === 'Parcial' ? 'Parcial (Cuotas)' : item.estado}
                       </button>
                     </div>
 
@@ -509,9 +518,13 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                       ) : (
                         <button
                           onClick={() => onOpenCobro(item)}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+                          className={`px-2.5 py-1.5 rounded-lg text-white text-xs font-bold transition-colors ${
+                            item.estado === 'Parcial'
+                              ? 'bg-blue-700 hover:bg-blue-800'
+                              : 'bg-emerald-700 hover:bg-emerald-800'
+                          }`}
                         >
-                          Cobrar
+                          {item.estado === 'Parcial' ? 'Abonar Cuota' : 'Cobrar'}
                         </button>
                       )}
                       <button

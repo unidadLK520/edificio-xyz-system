@@ -647,7 +647,10 @@ export default function ExpensasPage() {
           (item.departamento?.numero || '').toLowerCase().includes(searchLower) ||
           (item.propietarioNombre || '').toLowerCase().includes(searchLower) ||
           (item.inquilinoNombre || '').toLowerCase().includes(searchLower)
-        const matchEstado = filtroEstado === 'Todos' || item.estado === filtroEstado
+        const matchEstado =
+          filtroEstado === 'Todos' ||
+          item.estado === filtroEstado ||
+          (filtroEstado === 'Moroso' && (item.estado === 'Moroso' || item.estado === 'Vencido'))
         const tipoNombre = (item.departamento?.tipologia || '').toLowerCase()
         const matchTipo =
           filtroTipoDpto === 'Todos' || tipoNombre.includes(filtroTipoDpto.toLowerCase())
