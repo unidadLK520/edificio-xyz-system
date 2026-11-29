@@ -54,13 +54,13 @@ export const DepartamentosHeader: React.FC<DepartamentosHeaderProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2">
             <Building2 className="w-3.5 h-3.5" />
-            Catastro de Departamentos, Parqueos y Bauleras
+            UI Mantenimiento e Inventario • Catastro de Unidades
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
-            Unidades, Propietarios e Inquilinos
+            Inventario de Unidades, Mantenimiento y Catastro
           </h1>
           <p className="text-xs sm:text-sm text-[#66615b] dark:text-slate-400 mt-1">
-            Catastro integral del Edificio XYZ: {totalDeptos} Departamentos, {totalParqueos} Parqueos y {totalBauleras} Bauleras ({totalUnidades} unidades totales).
+            Inventario integral del Edificio XYZ y control de estado/mantenimiento: {totalDeptos} Departamentos, {totalParqueos} Parqueos y {totalBauleras} Bauleras ({totalUnidades} unidades totales).
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export const DepartamentosHeader: React.FC<DepartamentosHeaderProps> = ({
           }`}
         >
           <Building2 className="w-4 h-4" />
-          <span>Catastro Inmobiliario</span>
+          <span>Inventario & Catastro</span>
           <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/20 dark:bg-white/10">
             {totalUnidades}
           </span>

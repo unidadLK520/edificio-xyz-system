@@ -11,6 +11,22 @@ interface CatastroMobileCardsProps {
   onLiberarUnidad: (u: UnidadItem) => void;
 }
 
+const getEstadoBadgeClass = (estado: string) => {
+  if (estado === 'Ocupado por Propietario' || estado === 'Disponible') {
+    return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300';
+  }
+  if (estado === 'Alquilado') {
+    return 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-300';
+  }
+  if (estado === 'Asignado') {
+    return 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-300';
+  }
+  if (estado === 'Mantenimiento') {
+    return 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-300';
+  }
+  return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-300';
+};
+
 export const CatastroMobileCards: React.FC<CatastroMobileCardsProps> = ({
   unidadesFiltradas,
   subTipoCatastro,
@@ -53,13 +69,9 @@ export const CatastroMobileCards: React.FC<CatastroMobileCardsProps> = ({
                   </span>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                    unidad.estado === 'Ocupado por Propietario'
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300'
-                      : unidad.estado === 'Alquilado'
-                        ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-400 border border-purple-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-300'
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${getEstadoBadgeClass(
+                    unidad.estado
+                  )}`}
                 >
                   {unidad.estado}
                 </span>
@@ -160,13 +172,9 @@ export const CatastroMobileCards: React.FC<CatastroMobileCardsProps> = ({
                   </div>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                    unidad.estado === 'Disponible'
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-300'
-                      : unidad.estado === 'Asignado'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-300'
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${getEstadoBadgeClass(
+                    unidad.estado
+                  )}`}
                 >
                   {unidad.estado}
                 </span>

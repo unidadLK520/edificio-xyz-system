@@ -144,8 +144,13 @@ export default function DepartamentosPage() {
       }
       if (filtroEstado !== 'Todos') {
         const eNorm = u.estado.toLowerCase(), fNorm = filtroEstado.toLowerCase()
-        if ((fNorm === 'disponible' || fNorm === 'desocupado') && eNorm !== 'disponible' && eNorm !== 'desocupado') return false
-        if (fNorm !== 'disponible' && fNorm !== 'desocupado' && eNorm !== fNorm) return false
+        if (fNorm.includes('mantenimiento')) {
+          if (!eNorm.includes('mantenimiento')) return false
+        } else if ((fNorm === 'disponible' || fNorm === 'desocupado') && eNorm !== 'disponible' && eNorm !== 'desocupado') {
+          return false
+        } else if (fNorm !== 'disponible' && fNorm !== 'desocupado' && eNorm !== fNorm) {
+          return false
+        }
       }
       if (filtroPiso !== 'Todos' && u.tipoUnidad === 'Departamento' && u.piso !== Number(filtroPiso)) return false
       return true
@@ -217,6 +222,7 @@ export default function DepartamentosPage() {
             ocupadosPropietario={deptosDisponibles.filter((u) => u.estado === 'Ocupado por Propietario').length}
             alquilados={deptosDisponibles.filter((u) => u.estado === 'Alquilado').length}
             desocupados={deptosDisponibles.filter((u) => u.estado === 'Desocupado' || u.estado === 'Disponible').length}
+            enMantenimiento={unidades.filter((u) => u.estado === 'Mantenimiento').length}
             conParqueo={deptosDisponibles.filter((u) => u.parqueo !== 'Sin parqueo').length}
             totalAreaConstruida={totalAreaConstruida}
           />

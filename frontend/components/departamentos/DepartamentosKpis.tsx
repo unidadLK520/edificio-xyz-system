@@ -2,13 +2,14 @@
 'use client'
 
 import React from 'react'
-import { Home, UserCheck, KeyRound, AlertCircle } from 'lucide-react'
+import { Home, UserCheck, KeyRound, AlertCircle, Wrench } from 'lucide-react'
 
 interface DepartamentosKpisProps {
   totalDeptos: number
   ocupadosPropietario?: number
   alquilados?: number
   desocupados?: number
+  enMantenimiento?: number
   ocupados?: number // retrocompatibilidad
   disponibles?: number // retrocompatibilidad
   conParqueo?: number
@@ -20,6 +21,7 @@ export default function DepartamentosKpis({
   ocupadosPropietario,
   alquilados,
   desocupados,
+  enMantenimiento = 0,
   ocupados = 0,
   disponibles = 0,
   totalAreaConstruida
@@ -28,9 +30,10 @@ export default function DepartamentosKpis({
   const propCount = ocupadosPropietario ?? Math.max(0, ocupados - (alquilados || 0))
   const alqCount = alquilados ?? Math.min(ocupados, 15)
   const vacioCount = desocupados ?? disponibles
+  const mantCount = enMantenimiento
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
       {/* Total Departamentos */}
       <div className="p-4 rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs">
         <div className="flex items-center justify-between text-xs font-semibold text-[#7d776f] dark:text-slate-400 mb-1">
@@ -76,6 +79,18 @@ export default function DepartamentosKpis({
         <div className="text-2xl font-black text-amber-800 dark:text-amber-400">{vacioCount}</div>
         <span className="text-[11px] text-[#7d776f] dark:text-slate-500">
           Generan expensa obligatoria
+        </span>
+      </div>
+
+      {/* En Mantenimiento */}
+      <div className="p-4 rounded-2xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs col-span-2 sm:col-span-1">
+        <div className="flex items-center justify-between text-xs font-semibold text-[#7d776f] dark:text-slate-400 mb-1">
+          <span>En Mantenimiento</span>
+          <Wrench className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+        </div>
+        <div className="text-2xl font-black text-orange-700 dark:text-orange-400">{mantCount}</div>
+        <span className="text-[11px] text-[#7d776f] dark:text-slate-500">
+          Reparación / Adecuación
         </span>
       </div>
     </div>

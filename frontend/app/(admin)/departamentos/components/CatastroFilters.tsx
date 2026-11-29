@@ -138,12 +138,13 @@ export const CatastroFilters: React.FC<CatastroFiltersProps> = ({
                   <option value="Ocupado por Propietario">Ocupado por Dueño</option>
                   <option value="Alquilado">Alquilado a Inquilino</option>
                   <option value="Desocupado">Desocupado / Vacío</option>
+                  <option value="Mantenimiento">En Mantenimiento</option>
                 </>
               ) : subTipoCatastro === 'Parqueos' || subTipoCatastro === 'Bauleras' ? (
                 <>
                   <option value="Disponible">Disponible (Libre)</option>
                   <option value="Asignado">Asignado</option>
-                  <option value="Mantenimiento">Mantenimiento</option>
+                  <option value="Mantenimiento">En Mantenimiento</option>
                 </>
               ) : (
                 <>
@@ -151,6 +152,7 @@ export const CatastroFilters: React.FC<CatastroFiltersProps> = ({
                   <option value="Asignado">Asignado</option>
                   <option value="Ocupado por Propietario">Ocupado por Dueño</option>
                   <option value="Alquilado">Alquilado</option>
+                  <option value="Mantenimiento">En Mantenimiento</option>
                 </>
               )}
             </select>
