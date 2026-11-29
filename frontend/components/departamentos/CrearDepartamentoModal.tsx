@@ -141,11 +141,13 @@ export default function CrearDepartamentoModal({
                     <option value="Ocupado por Propietario">Ocupado por Propietario</option>
                     <option value="Alquilado">Alquilado a Inquilino</option>
                     <option value="Desocupado">Desocupado / Vacío (Genera Expensa)</option>
+                    <option value="Mantenimiento">En Mantenimiento / Reparación</option>
                   </>
                 ) : (
                   <>
-                    <option value="Disponible">Disponible</option>
+                    <option value="Disponible">Disponible (Libre)</option>
                     <option value="Asignado">Asignado</option>
+                    <option value="Mantenimiento">En Mantenimiento</option>
                     <option value="Inactivo">Inactivo</option>
                   </>
                 )}

@@ -2,7 +2,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { ShieldCheck, AlertTriangle, CheckCircle2, X, RotateCcw } from 'lucide-react'
+import { ShieldCheck, AlertTriangle, CheckCircle2, X, RotateCcw, UserPlus, FileSpreadsheet, Search } from 'lucide-react'
 import { PersonaItem, UsuarioItem } from '@/components/usuarios/types'
 import { UsuariosTable } from '@/components/usuarios/UsuariosTable'
 import { CreateUsuarioModal } from '@/components/usuarios/CreateUsuarioModal'
@@ -103,94 +103,85 @@ export default function UsuariosPage() {
   const inactivos = usuarios.filter((u) => !u.activo).length
   const admins = usuarios.filter((u) => u.rol.nombre.toUpperCase() === 'ADMINISTRADOR').length
 
+  const handleExportPrune = async () => {
+    try {
+      const res = await apiFetch('/api/v1/auditoria/export-prune', {
+        method: 'POST',
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        alert(err.message || 'Error al exportar auditoría')
+        return
+      }
+      const blob = await res.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'auditoria_export.xlsx'
+      a.click()
+      window.URL.revokeObjectURL(url)
+    } catch {
+      alert('Error de conexión al exportar auditoría')
+    }
+  }
+
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-3.5 sm:space-y-6">
       {/* HEADER DE LA PÁGINA */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-4 pb-2.5 sm:pb-4 border-b border-[#cec8bc] dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" /> Registro Unificado: Personas & Usuarios
+          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-[9px] sm:text-xs font-semibold mb-1">
+            <ShieldCheck className="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <span>Registro Unificado: Personas & Usuarios</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
             Gestión de Usuarios y Personas
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Solo el Administrador puede registrar datos personales (CI/NIT, Nombres, Teléfono) y
-            crear la cuenta de usuario asociada.
+          <p className="text-[11px] sm:text-sm text-[#7d776f] dark:text-slate-400 mt-0.5 sm:mt-1 leading-snug">
+            Solo el Administrador puede registrar datos personales (CI/NIT, Nombres, Teléfono) y crear la cuenta asociada.
           </p>
         </div>
 
-        {/* BOTÓN REGISTRAR USUARIO + PERSONA */}
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-lg shadow-indigo-600/20 transition-all cursor-pointer"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-            />
-          </svg>
-          <span>Registrar Usuario y Persona</span>
-        </button>
-        {/* BOTÓN LIMPIAR AUDITORIA */}
-        <button
-          onClick={async () => {
-            try {
-              const res = await apiFetch('/api/v1/auditoria/export-prune', {
-                method: 'POST',
-              });
-              if (!res.ok) {
-                const err = await res.json().catch(() => ({}));
-                alert(err.message || 'Error al exportar auditoría');
-                return;
-              }
-              const blob = await res.blob();
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = 'auditoria_export.xlsx';
-              a.click();
-              window.URL.revokeObjectURL(url);
-            } catch (e) {
-              alert('Error de conexión al exportar auditoría');
-            }
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer mt-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-          <span>Exportar y limpiar auditoría</span>
-        </button>
+        {/* BOTONES DE ACCIÓN */}
+        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-2 w-full md:w-auto">
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-indigo-700 hover:bg-indigo-600 active:bg-indigo-800 text-white font-bold text-xs sm:text-sm rounded-lg sm:rounded-xl shadow-xs transition-all cursor-pointer min-h-[34px] sm:min-h-[38px]"
+          >
+            <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Registrar Usuario y Persona</span>
+            <span className="sm:hidden">Registrar</span>
+          </button>
+          <button
+            onClick={handleExportPrune}
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-700 hover:bg-emerald-600 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-lg sm:rounded-xl shadow-xs transition-all cursor-pointer min-h-[34px] sm:min-h-[38px]"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="hidden sm:inline">Exportar Auditoría</span>
+            <span className="sm:hidden">Auditoría</span>
+          </button>
+        </div>
       </div>
 
       {/* ESTADO DE ERROR CUANDO NO HAY DATOS */}
       {errorMessage && usuarios.length === 0 && !loading ? (
-        <div className="p-8 sm:p-12 text-center rounded-2xl bg-rose-500/5 dark:bg-rose-950/20 border border-rose-500/20 max-w-xl mx-auto space-y-4 shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
-            <AlertTriangle className="w-6 h-6" />
+        <div className="p-6 sm:p-10 text-center rounded-2xl bg-rose-500/5 dark:bg-rose-950/20 border border-rose-500/20 max-w-xl mx-auto space-y-3 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm sm:text-base font-bold text-[#262422] dark:text-white">
               Error al cargar los usuarios
             </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-[#7d776f] dark:text-slate-400 mt-1">
               {errorMessage}
             </p>
           </div>
           <button
             onClick={fetchUsuarios}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer shadow-md shadow-rose-600/20"
+            className="inline-flex items-center gap-2 px-3 py-1.5 bg-rose-700 hover:bg-rose-600 text-white rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-md"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3 h-3" />
             <span>Reintentar</span>
           </button>
         </div>
@@ -198,9 +189,9 @@ export default function UsuariosPage() {
         <>
           {/* ALERTAS EN CASO DE ERROR/EXITO SECUNDARIO */}
           {errorMessage && (
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+            <div className="p-2.5 sm:p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs sm:text-sm flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <span className="font-bold">Error:</span>
                 <span>{errorMessage}</span>
               </div>
@@ -208,15 +199,15 @@ export default function UsuariosPage() {
                 onClick={() => setErrorMessage('')}
                 className="text-rose-400 hover:text-rose-600 cursor-pointer p-1 rounded-lg hover:bg-rose-500/10 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
           {successMessage && (
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-sm flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+            <div className="p-2.5 sm:p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <span className="font-bold">Éxito:</span>
                 <span>{successMessage}</span>
               </div>
@@ -224,77 +215,63 @@ export default function UsuariosPage() {
                 onClick={() => setSuccessMessage('')}
                 className="text-emerald-400 hover:text-emerald-600 cursor-pointer p-1 rounded-lg hover:bg-emerald-500/10 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* METRIC CARDS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Total Cuentas
+          {/* METRIC CARDS ULTRA COMPACTAS */}
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-3">
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-[#7d776f] dark:text-slate-400 uppercase tracking-wider truncate">
+                Cuentas
               </p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalUsuarios}</p>
+              <p className="text-base sm:text-2xl font-black text-[#262422] dark:text-white mt-0.5 leading-tight">{totalUsuarios}</p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                Habilitados (Activos)
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider truncate">
+                Activos
               </p>
-              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              <p className="text-base sm:text-2xl font-black text-emerald-800 dark:text-emerald-400 mt-0.5 leading-tight">
                 {activos}
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-semibold text-rose-500 uppercase tracking-wider">
-                Inhabilitados (Inactivos)
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider truncate">
+                Inactivos
               </p>
-              <p className="text-2xl font-bold text-rose-500 mt-1">{inactivos}</p>
+              <p className="text-base sm:text-2xl font-black text-rose-800 dark:text-rose-400 mt-0.5 leading-tight">{inactivos}</p>
             </div>
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-              <p className="text-xs font-semibold text-indigo-500 uppercase tracking-wider">
-                Administradores
+            <div className="p-1.5 sm:p-3 rounded-lg sm:rounded-xl bg-[#ede9e1]/80 dark:bg-slate-900/80 border border-[#cec8bc] dark:border-slate-800 shadow-xs flex flex-col justify-between">
+              <p className="text-[9px] sm:text-xs font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider truncate">
+                Admins
               </p>
-              <p className="text-2xl font-bold text-indigo-500 mt-1">{admins}</p>
+              <p className="text-base sm:text-2xl font-black text-indigo-800 dark:text-indigo-400 mt-0.5 leading-tight">{admins}</p>
             </div>
           </div>
 
           {/* FILTROS Y BARRA DE BÚSQUEDA */}
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative w-full sm:w-96">
+          <div className="flex items-center gap-1.5 sm:gap-3 bg-[#ede9e1]/80 dark:bg-slate-900/80 p-1.5 sm:p-3 rounded-xl border border-[#cec8bc] dark:border-slate-800 shadow-xs">
+            <div className="relative flex-1">
+              <Search className="w-3 h-3 sm:w-3.5 sm:h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#7d776f]" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, CI/NIT, usuario o correo..."
+                placeholder="Buscar por nombre, CI, usuario o correo..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full pl-7 sm:pl-8 pr-2.5 py-1 sm:py-2 text-xs sm:text-sm rounded-lg sm:rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#1c1917] dark:text-white placeholder-[#857f76] focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
               />
-              <svg
-                className="w-4 h-4 absolute left-3 top-3 text-slate-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <label className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                Filtrar por Rol:
-              </label>
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="text-[10px] text-[#7d776f] dark:text-slate-400 font-bold hidden sm:inline">Rol:</span>
               <select
                 value={filterRole}
                 onChange={(e) => setFilterRole(e.target.value)}
-                className="py-2 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                className="py-1 px-1.5 sm:py-2 sm:px-2.5 text-xs font-bold rounded-lg sm:rounded-xl bg-[#dfd9ce] dark:bg-slate-950 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-white focus:outline-none cursor-pointer"
               >
-                <option value="TODOS">Todos los roles</option>
-                <option value="ADMINISTRADOR">Administrador</option>
+                <option value="TODOS">Todos</option>
+                <option value="ADMINISTRADOR">Admin</option>
                 <option value="DIRECTORIO">Directorio</option>
                 <option value="CONSULTA">Consulta</option>
                 <option value="COPROPIETARIO">Copropietario</option>
@@ -302,8 +279,8 @@ export default function UsuariosPage() {
             </div>
           </div>
 
-          {/* TABLA DE USUARIOS Y PERSONAS */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          {/* TABLA Y TARJETAS DE USUARIOS Y PERSONAS */}
+          <div className="bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 rounded-xl sm:rounded-2xl shadow-xs overflow-hidden">
             <UsuariosTable
               usuarios={filteredUsuarios}
               loading={loading}

@@ -1,3 +1,4 @@
+
 // frontend/app/(admin)/personal/page.tsx
 // Módulo de Gestión de Personal, Planilla de Sueldos e Historial de Pagos de Empleados (Edificio XYZ)
 // Conectado con la API real:
@@ -237,12 +238,12 @@ export default function PersonalPage() {
         idMovimiento: p.idMovimiento,
         empleado: p.empleado
           ? {
-              idEmpleado: p.empleado.idEmpleado,
-              nombres: p.empleado.nombres || '',
-              apellidos: p.empleado.apellidos || '',
-              ci: p.empleado.ci,
-              cargo: p.empleado.cargo,
-            }
+            idEmpleado: p.empleado.idEmpleado,
+            nombres: p.empleado.nombres || '',
+            apellidos: p.empleado.apellidos || '',
+            ci: p.empleado.ci,
+            cargo: p.empleado.cargo,
+          }
           : undefined,
         movimiento: p.movimiento,
       }))
@@ -680,11 +681,10 @@ export default function PersonalPage() {
       {/* ALERTA O NOTIFICACIÓN TOAST */}
       {toastMessage && (
         <div
-          className={`p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold shadow-lg transition-all animate-in fade-in slide-in-from-top duration-200 ${
-            toastMessage.type === 'success'
+          className={`p-3.5 rounded-2xl flex items-center justify-between text-xs font-bold shadow-lg transition-all animate-in fade-in slide-in-from-top duration-200 ${toastMessage.type === 'success'
               ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/80 dark:border-emerald-800 dark:text-emerald-200'
               : 'bg-rose-100 text-rose-900 border border-rose-300 dark:bg-rose-950/80 dark:border-rose-800 dark:text-rose-200'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {toastMessage.type === 'success' ? (
@@ -741,11 +741,10 @@ export default function PersonalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('planilla')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'planilla'
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'planilla'
               ? 'bg-blue-700 text-white shadow-md shadow-blue-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
-          }`}
+            }`}
         >
           <Users2 className="w-4 h-4" />
           <span>Planilla de Personal</span>
@@ -757,11 +756,10 @@ export default function PersonalPage() {
         <button
           type="button"
           onClick={() => setActiveTab('pagos')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'pagos'
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${activeTab === 'pagos'
               ? 'bg-blue-700 text-white shadow-md shadow-blue-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
-          }`}
+            }`}
         >
           <CreditCard className="w-4 h-4" />
           <span>Historial Pagos Empleados</span>
@@ -961,11 +959,10 @@ export default function PersonalPage() {
                         </td>
                         <td className="py-3 px-4 text-center">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                              p.activo
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${p.activo
                                 ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30'
                                 : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400 border border-slate-300 dark:border-slate-700'
-                            }`}
+                              }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${p.activo ? 'bg-emerald-600 animate-pulse' : 'bg-slate-400'}`}

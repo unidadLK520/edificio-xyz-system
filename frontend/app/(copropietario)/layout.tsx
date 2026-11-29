@@ -34,14 +34,15 @@ import {
 const ADMIN_NAV_LINKS = [
   { href: '/usuarios', label: 'Gestión de Usuarios', icon: UserCog },
   { href: '/residentes', label: 'Residentes', icon: Users },
-  { href: '/departamentos', label: 'Departamentos', icon: Building2 },
+  { href: '/departamentos', label: 'Departamentos e Inventario', icon: Building2 },
   { href: '/expensas', label: 'Expensas', icon: Receipt },
   { href: '/egresos', label: 'Ingresos y Egresos', icon: Wallet },
   { href: '/flujo-caja', label: 'Flujo de Caja', icon: LineChart },
   { href: '/conciliacion-bancaria', label: 'Conciliación Bancaria', icon: Landmark },
   { href: '/personal', label: 'Personal', icon: Users2 },
   { href: '/reportes', label: 'Reportes Financieros', icon: FileBarChart },
-  { href: '/comunicados', label: 'Comunicados', icon: Megaphone }
+  { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
 ]
 
 const DIRECTORIO_NAV_LINKS = [
@@ -57,7 +58,8 @@ const CONSULTA_NAV_LINKS = [
 ]
 
 const COPROPIETARIO_LINKS = [
-  { href: '/mi-cuenta', label: 'Mi Cuenta y Expensas', icon: Receipt },
+  { href: '/mi-cuenta', label: 'Mi Cuenta y Consultas', icon: Receipt },
+  { href: '/reservas', label: 'Reservas de Áreas Comunes', icon: CalendarCheck },
   { href: '/comunicados', label: 'Comunicados y Avisos', icon: Megaphone }
 ]
 
