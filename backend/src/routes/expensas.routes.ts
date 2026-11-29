@@ -1775,7 +1775,19 @@ expensasRouter.post(
         return;
       }
       const { montoPagado, interesPagado, metodoPago, esAnticipado, vigenteDesde, idCuenta, comprobanteUrl, referenciaQr, idExpensa, idDepartamento: idDeptoBody } = result.data;
-      const vigenteDesdeDate = esAnticipado && vigenteDesde ? new Date(`${vigenteDesde}T00:00:00.000Z`) : null;
+      let vigenteDesdeDate: Date | null = null;
+      if (esAnticipado) {
+        const primerDiaMesActualStr = `${fechaYMDLaPaz(new Date()).slice(0, 7)}-01`;
+        const vigenteDesdeStr = vigenteDesde || primerDiaMesActualStr;
+        if (vigenteDesdeStr < primerDiaMesActualStr) {
+          res.status(400).json({
+            error: 'Validation Error',
+            message: 'La vigencia del anticipo no puede ser anterior al mes actual',
+          });
+          return;
+        }
+        vigenteDesdeDate = new Date(`${vigenteDesdeStr}T00:00:00.000Z`);
+      }
       const paramId = req.params.id;
       const parsedId = parseInt(paramId);
 

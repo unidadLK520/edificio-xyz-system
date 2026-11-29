@@ -25,7 +25,10 @@ export default function RegistrarAnticipoModal({
   onSuccess
 }: RegistrarAnticipoModalProps) {
   const { fechaSistema } = useFechaSistema()
-  const mesDefault = (fechaSistema || new Date().toISOString().slice(0, 10)).slice(0, 7)
+  const ahoraLocal = new Date()
+  const mesMinimoActual = `${ahoraLocal.getFullYear()}-${String(ahoraLocal.getMonth() + 1).padStart(2, '0')}`
+  const mesSistema = (fechaSistema || '').slice(0, 7)
+  const mesDefault = mesSistema > mesMinimoActual ? mesSistema : mesMinimoActual
 
   const [selectedDeptoId, setSelectedDeptoId] = useState<number | ''>(
     departamentos[0]?.idDepartamento || ''
@@ -204,12 +207,13 @@ export default function RegistrarAnticipoModal({
             </label>
             <input
               type="month"
+              min={mesMinimoActual}
               value={vigenteDesdeMes}
               onChange={(e) => setVigenteDesdeMes(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[#dfd9ce] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-xs text-[#262422] dark:text-white font-mono"
             />
             <p className="text-[10px] text-[#7d776f] mt-1">
-              El anticipo solo cubre expensas de este mes en adelante.
+              Solo desde el mes actual en adelante. Cubre las expensas que se generen desde ese mes.
             </p>
           </div>
 
