@@ -347,10 +347,8 @@ export default function ExpensasPage() {
 
             const totalCalculado = Number(item.monto ?? (montoBase + montoAgua + montoExtra))
 
-            const saldoCalc =
-              item.estado === 'Pagado'
-                ? 0
-                : Number(item.saldoPendiente ?? totalCalculado)
+            const saldoCalc = Number(item.saldoPendiente ?? totalCalculado)
+            const estadoCalc = item.estado === 'Pagado' && saldoCalc > 0 ? 'Parcial' : item.estado
 
             return {
               idExpensa: item.idExpensa,
@@ -365,7 +363,7 @@ export default function ExpensasPage() {
               saldoPendiente: saldoCalc,
               tasaInteresMora: Number(item.tasaInteresMora || 0),
               fechaVencimiento: fechaSolo(item.fechaVencimiento),
-              estado: item.estado,
+              estado: estadoCalc,
               moraCalculada: Number(item.moraCalculada ?? item.montoMora ?? (saldoCalc > totalCalculado ? saldoCalc - totalCalculado : 0)),
               mesesMora: Number(item.mesesMora || (saldoCalc > totalCalculado ? 1 : 0)),
               departamento: item.departamento
@@ -2938,7 +2936,7 @@ export default function ExpensasPage() {
                     selectedExtracto.moraCalculada ??
                     (saldoTotal > capitalLiquidado ? saldoTotal - capitalLiquidado : 0)
                   )
-                  const esPagada = selectedExtracto.estado === 'Pagado' || saldoTotal <= 0
+                  const esPagada = saldoTotal <= 0
                   const totalAPagar = saldoTotal > 0 ? saldoTotal : (capitalLiquidado + moraCalculada)
 
                   return (
@@ -2980,7 +2978,7 @@ export default function ExpensasPage() {
                   selectedExtracto.mesesMora ??
                   (moraCalculada > 0 ? 1 : 0)
                 )
-                const esPagada = selectedExtracto.estado === 'Pagado' || saldoTotal <= 0
+                const esPagada = saldoTotal <= 0
                 const estadoReal = esPagada ? 'Pagada' : selectedExtracto.estado
                 const totalAPagar = saldoTotal > 0 ? saldoTotal : (capitalLiquidado + moraCalculada)
 

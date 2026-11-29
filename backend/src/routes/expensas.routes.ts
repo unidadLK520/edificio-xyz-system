@@ -1179,20 +1179,21 @@ expensasRouter.put(
       const aguaFinal = montoAgua !== undefined ? Number(montoAgua) : Number(existente.montoAgua || 0);
       const totalFinal = calcularMontoTotalExpensa(baseFinal, aguaFinal, existente.extras);
 
-      const pagadoPrevio = Math.max(0, Number(existente.monto) - Number(existente.saldoPendiente));
-      const nuevoSaldo = Math.max(0, Math.round((totalFinal - pagadoPrevio) * 100) / 100);
-
-      const expensaActualizada = await prisma.expensa.update({
-        where: { idExpensa: id },
-        data: {
-          monto: totalFinal,
-          montoBase: baseFinal,
-          montoAgua: aguaFinal,
-          saldoPendiente: nuevoSaldo,
-          estado: nuevoSaldo === 0 ? 'Pagado' : existente.estado,
-          ...(fechaVencimiento ? { fechaVencimiento: new Date(fechaVencimiento) } : {}),
-        },
-        include: { departamento: true, extras: true },
+      const expensaActualizada = await prisma.$transaction(async (tx) => {
+        await tx.expensa.update({
+          where: { idExpensa: id },
+          data: {
+            monto: totalFinal,
+            montoBase: baseFinal,
+            montoAgua: aguaFinal,
+            ...(fechaVencimiento ? { fechaVencimiento: new Date(fechaVencimiento) } : {}),
+          },
+        });
+        await recalcularSaldoExpensa(tx, id);
+        return await tx.expensa.findUnique({
+          where: { idExpensa: id },
+          include: { departamento: true, extras: true },
+        });
       });
 
       await registrarAuditoria(
@@ -1501,25 +1502,24 @@ expensasRouter.post(
             inputMontoAgua !== undefined ? Number(inputMontoAgua) : Number(existente.montoAgua || 0);
           // Nota de compatibilidad: se preserva la lógica de extras vigentes sumándolos al total
           const totalFinal = calcularMontoTotalExpensa(baseFinal, aguaFinal, existente.extras);
-          const pagadoPrevio = Math.max(
-            0,
-            Number(existente.monto) - Number(existente.saldoPendiente)
-          );
-          const nuevoSaldo = Math.max(0, Math.round((totalFinal - pagadoPrevio) * 100) / 100);
 
-          const updated = await prisma.expensa.update({
-            where: { idExpensa: existente.idExpensa },
-            data: {
-              montoBase: baseFinal,
-              montoAgua: aguaFinal,
-              monto: totalFinal,
-              saldoPendiente: nuevoSaldo,
-              fechaVencimiento: vencimientoDate || existente.fechaVencimiento,
-              estado: nuevoSaldo === 0 ? 'Pagado' : existente.estado,
-            },
-            include: {
-              departamento: { select: { numero: true } },
-            },
+          const updated = await prisma.$transaction(async (tx) => {
+            await tx.expensa.update({
+              where: { idExpensa: existente.idExpensa },
+              data: {
+                montoBase: baseFinal,
+                montoAgua: aguaFinal,
+                monto: totalFinal,
+                fechaVencimiento: vencimientoDate || existente.fechaVencimiento,
+              },
+            });
+            await recalcularSaldoExpensa(tx, existente.idExpensa);
+            return await tx.expensa.findUniqueOrThrow({
+              where: { idExpensa: existente.idExpensa },
+              include: {
+                departamento: { select: { numero: true } },
+              },
+            });
           });
 
           await auditoriaService.registrarEvento({
