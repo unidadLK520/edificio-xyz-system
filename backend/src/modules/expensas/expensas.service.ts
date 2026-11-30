@@ -566,18 +566,18 @@ export async function configurarReglaMora(input: ConfigurarReglaMoraInput) {
       resultado: 'EXITO',
       datosAnteriores: reglaAnterior
         ? {
-            idRegla: reglaAnterior.idRegla,
-            tipoCalculo: (reglaAnterior as any).tipoCalculo ?? 'PORCENTAJE',
-            tasaInteres: Number(reglaAnterior.tasaInteres),
-            montoFijo:
-              (reglaAnterior as any).montoFijo !== null && (reglaAnterior as any).montoFijo !== undefined
-                ? Number((reglaAnterior as any).montoFijo)
-                : null,
-            diaVencimiento: (reglaAnterior as any).diaVencimiento ?? null,
-            diaGeneracion: (reglaAnterior as any).diaGeneracion ?? null,
-            diasGracia: reglaAnterior.diasGracia,
-            activa: reglaAnterior.activa,
-          }
+          idRegla: reglaAnterior.idRegla,
+          tipoCalculo: (reglaAnterior as any).tipoCalculo ?? 'PORCENTAJE',
+          tasaInteres: Number(reglaAnterior.tasaInteres),
+          montoFijo:
+            (reglaAnterior as any).montoFijo !== null && (reglaAnterior as any).montoFijo !== undefined
+              ? Number((reglaAnterior as any).montoFijo)
+              : null,
+          diaVencimiento: (reglaAnterior as any).diaVencimiento ?? null,
+          diaGeneracion: (reglaAnterior as any).diaGeneracion ?? null,
+          diasGracia: reglaAnterior.diasGracia,
+          activa: reglaAnterior.activa,
+        }
         : null,
       datosNuevos: {
         idRegla: nuevaRegla.idRegla,
@@ -915,8 +915,8 @@ export async function crearExtraExpensa(input: CrearExtraExpensaInput) {
       expensa.montoBase !== null && expensa.montoBase !== undefined
         ? expensa.montoBase
         : (Number(expensa.monto) - montoAgua > 0
-            ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
-            : Number(expensa.monto))
+          ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
+          : Number(expensa.monto))
     );
 
     const montoTotalAnterior = Number(expensa.monto);
@@ -1108,8 +1108,8 @@ export async function anularExtraExpensa(idExpensa: number, idExtra: number, idU
       expensa.montoBase !== null && expensa.montoBase !== undefined
         ? expensa.montoBase
         : (Number(expensa.monto) - montoAgua > 0
-            ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
-            : Number(expensa.monto))
+          ? Math.round((Number(expensa.monto) - montoAgua) * 100) / 100
+          : Number(expensa.monto))
     );
 
     const montoTotalAnterior = Number(expensa.monto);
@@ -1226,7 +1226,7 @@ export async function anularExtraExpensa(idExpensa: number, idExtra: number, idU
  */
 export async function aplicarAnticiposFIFO(
   tx: Prisma.TransactionClient,
-  expensa: { idExpensa: number; idDepartamento: number; monto: any; saldoPendiente: any; estado?: string },
+  expensa: { idExpensa: number; idDepartamento: number; periodo: Date; monto: any; saldoPendiente: any; estado?: string },
   idUsuario?: number | null
 ) {
   let saldoPendiente = Number(expensa.saldoPendiente);
@@ -1241,6 +1241,7 @@ export async function aplicarAnticiposFIFO(
       idExpensa: null,
       esAnticipado: true,
       anulado: false,
+      OR: [{ vigenteDesde: null }, { vigenteDesde: { lte: expensa.periodo } }],
     },
     include: {
       aplicacionesAnticipo: true,
@@ -1294,6 +1295,75 @@ export async function aplicarAnticiposFIFO(
   }
 
   return expensa;
+}
+
+export async function obtenerListadoMorosos(fechaLimite: Date = new Date(), idDepartamento?: number) {
+  const [expensasVencidas, totalDepartamentos] = await Promise.all([
+    prisma.expensa.findMany({
+      where: {
+        fechaVencimiento: { lte: fechaLimite },
+        saldoPendiente: { gt: 0 },
+        ...(idDepartamento !== undefined ? { idDepartamento } : {}),
+      },
+      include: {
+        departamento: {
+          include: {
+            propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
+          },
+        },
+        pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+        aplicacionesAnticipos: { include: { pago: true } },
+      },
+      orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
+    }),
+    prisma.departamento.count(),
+  ]);
+
+  const morososMap = new Map<number, any>();
+
+  expensasVencidas.forEach((exp) => {
+    const dptoId = exp.idDepartamento;
+    if (!morososMap.has(dptoId)) {
+      morososMap.set(dptoId, {
+        idDepartamento: dptoId,
+        numero: exp.departamento.numero,
+        piso: exp.departamento.piso,
+        propietario: exp.departamento.propietario,
+        totalDeuda: 0,
+        expensasMoraCount: 0,
+        diasAtraso: 0,
+        detalleExpensas: [],
+      });
+    }
+
+    const info = morososMap.get(dptoId);
+    const dias = Math.max(0, diferenciaDiasLaPaz(exp.fechaVencimiento, fechaLimite));
+    if (dias > info.diasAtraso) info.diasAtraso = dias;
+    info.totalDeuda += Number(exp.saldoPendiente);
+    info.expensasMoraCount += 1;
+    info.detalleExpensas.push({
+      idExpensa: exp.idExpensa,
+      periodo: exp.periodo,
+      montoTotal: Number(exp.monto),
+      capitalPendiente: calcularCapitalPendiente(exp),
+      saldoPendiente: Number(exp.saldoPendiente),
+      fechaVencimiento: exp.fechaVencimiento,
+      tasaInteresMora: Number(exp.tasaInteresMora),
+    });
+  });
+
+  const listadoMorosos = Array.from(morososMap.values());
+  const totalMorosos = listadoMorosos.length;
+  const tasaMorosidad =
+    totalDepartamentos > 0 ? Math.round((totalMorosos / totalDepartamentos) * 1000) / 10 : 0;
+
+  return {
+    totalMorosos,
+    totalDepartamentos,
+    tasaMorosidad,
+    totalDeudaGeneral: listadoMorosos.reduce((acc, m) => acc + m.totalDeuda, 0),
+    data: listadoMorosos,
+  };
 }
 
 

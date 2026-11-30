@@ -55,6 +55,8 @@ export default function ExpensasPage() {
   const [filtroPeriodo, setFiltroPeriodo] = useState('Todos')
   const [activeTab, setActiveTab] = useState<'todas' | 'cuotas' | 'morosos' | 'simulador'>('todas')
   const [listadoMorosos, setListadoMorosos] = useState<any[]>([])
+  const [totalMorososCount, setTotalMorososCount] = useState<number>(0)
+  const [totalDeudaMorosos, setTotalDeudaMorosos] = useState<number>(0)
   const [simDptoSeleccionado, setSimDptoSeleccionado] = useState<number>(0)
 
   const periodosDisponibles = useMemo(() => {
@@ -239,8 +241,8 @@ export default function ExpensasPage() {
 
             const montoAgua = Number(item.montoAgua || 0)
             const totalCalculado = Number(item.monto ?? montoBase + montoAgua + montoExtra)
-            const saldoCalc =
-              item.estado === 'Pagado' ? 0 : Number(item.saldoPendiente ?? totalCalculado)
+            const saldoCalc = Number(item.saldoPendiente ?? totalCalculado)
+            const estadoCalc = item.estado === 'Pagado' && saldoCalc > 0 ? 'Parcial' : item.estado
 
             return {
               idExpensa: item.idExpensa,
@@ -251,10 +253,11 @@ export default function ExpensasPage() {
               montoAgua,
               montoExtra,
               extraConcepto,
+              anticipoAplicado: Number(item.anticipoAplicado || 0),
               saldoPendiente: saldoCalc,
               tasaInteresMora: Number(item.tasaInteresMora || 0),
               fechaVencimiento: fechaSolo(item.fechaVencimiento),
-              estado: item.estado,
+              estado: estadoCalc,
               moraCalculada: Number(
                 item.moraCalculada ??
                   item.montoMora ??
@@ -298,6 +301,8 @@ export default function ExpensasPage() {
         const json = await res.json()
         if (json.data && Array.isArray(json.data)) {
           setListadoMorosos(json.data)
+          setTotalMorososCount(Number(json.totalMorosos ?? json.data.length) || 0)
+          setTotalDeudaMorosos(Number(json.totalDeudaGeneral) || 0)
         }
       }
     } catch {}
@@ -686,7 +691,7 @@ export default function ExpensasPage() {
         apiError={apiError}
         onRetry={() => fetchExpensas()}
         totalExpensasCount={expensas.length}
-        morososCount={listadoMorosos.length}
+        morososCount={totalMorososCount}
         politicaMora={politicaMora}
         onOpenExtractoGeneral={() => setIsExtractoGeneralOpen(true)}
         onOpenConfigMora={() => setIsMoraModalOpen(true)}
@@ -761,8 +766,8 @@ export default function ExpensasPage() {
 
       {activeTab === 'morosos' && (
         <MorososTab
-          expensas={expensas}
-          onSelectExpensaParaMora={setSelectedExpensaParaMora}
+          listadoMorosos={listadoMorosos}
+          totalDeudaMorosos={totalDeudaMorosos}
           onVerEstadoCuenta={handleVerEstadoCuenta}
         />
       )}

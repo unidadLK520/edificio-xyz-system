@@ -22,6 +22,8 @@ import {
   consultarMoraExpensa,
   calcularMoraExpensa,
   fechaYMDLaPaz,
+  aplicarAnticiposFIFO,
+  obtenerListadoMorosos,
 } from '../modules/expensas';
 
 export const expensasRouter: IRouter = Router();
@@ -90,6 +92,15 @@ const pagoSchema = z.object({
   interesPagado: z.number().min(0).default(0),
   metodoPago: z.enum(['Efectivo', 'Transferencia', 'Cheque', 'QR']).optional(),
   esAnticipado: z.boolean().default(false),
+  vigenteDesde: z
+    .string()
+    .regex(/^\d{4}-\d{2}-01$/, 'vigenteDesde debe tener formato YYYY-MM-01')
+    .refine((val) => {
+      const d = new Date(`${val}T00:00:00.000Z`);
+      return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === val;
+    }, 'vigenteDesde debe ser una fecha válida')
+    .nullable()
+    .optional(),
   idCuenta: z.number().int().positive().optional(),
   comprobanteUrl: z.string().max(2000000).refine((v) => v.length <= 500 || /^data:image\/(png|jpeg|webp);base64,/.test(v), 'El comprobante debe ser una imagen PNG, JPG o WebP').optional(),
   referenciaQr: z.string().trim().min(4).max(100).optional(),
@@ -215,79 +226,6 @@ export const reglaMoraSchema = z
     }
   });
 
-// ── Helper FIFO para aplicación automática de anticipos ──────────────────────
-async function aplicarAnticiposFIFO(
-  tx: Prisma.TransactionClient,
-  expensa: { idExpensa: number; idDepartamento: number; monto: any; saldoPendiente: any; estado?: string },
-  idUsuario?: number | null
-) {
-  let saldoPendiente = Number(expensa.saldoPendiente);
-  if (saldoPendiente <= 0) {
-    return expensa;
-  }
-
-  // Buscar anticipos activos (idExpensa null, esAnticipado true, anulado false) del mismo departamento ordenados FIFO por fechaPago / idPago
-  const anticipos = await tx.pago.findMany({
-    where: {
-      idDepartamento: expensa.idDepartamento,
-      idExpensa: null,
-      esAnticipado: true,
-      anulado: false,
-    },
-    include: {
-      aplicacionesAnticipo: true,
-    },
-    orderBy: [
-      { fechaPago: 'asc' },
-      { idPago: 'asc' },
-    ],
-  });
-
-  let aplicacionesRealizadas = 0;
-
-  for (const ant of anticipos) {
-    if (saldoPendiente <= 0) break;
-
-    const totalAplicado = ant.aplicacionesAnticipo.reduce(
-      (acc, a) => acc + Number(a.monto),
-      0
-    );
-    const saldoDisponible = Math.max(0, Number(ant.montoPagado) - totalAplicado);
-
-    if (saldoDisponible <= 0) continue;
-
-    const montoAAplicar = Math.min(saldoPendiente, saldoDisponible);
-    const montoRedondeado = Math.round(montoAAplicar * 100) / 100;
-
-    if (montoRedondeado <= 0) continue;
-
-    await tx.aplicacionAnticipo.create({
-      data: {
-        idPago: ant.idPago,
-        idExpensa: expensa.idExpensa,
-        monto: montoRedondeado,
-        idUsuarioRegistro: idUsuario || null,
-      },
-    });
-
-    saldoPendiente = Math.max(0, Math.round((saldoPendiente - montoRedondeado) * 100) / 100);
-    aplicacionesRealizadas++;
-  }
-
-  if (aplicacionesRealizadas > 0) {
-    const nuevoEstado = saldoPendiente === 0 ? 'Pagado' : 'Parcial';
-    return await tx.expensa.update({
-      where: { idExpensa: expensa.idExpensa },
-      data: {
-        saldoPendiente,
-        estado: nuevoEstado,
-      },
-    });
-  }
-
-  return expensa;
-}
-
 // ── GET /api/v1/expensas ─────────────────────────────────────────────────────
 // CA05: Listar expensas con filtros por estado, departamento y período
 expensasRouter.get(
@@ -393,6 +331,11 @@ expensasRouter.get(
         const montoExtras = Math.round(extrasVigentes.reduce((acc: number, x: any) => acc + x.monto, 0) * 100) / 100;
 
         const capitalPendiente = calcularCapitalPendiente(e);
+        const anticipoAplicado = Math.round(
+          (e.aplicacionesAnticipos || [])
+            .filter((a: any) => !a.pago || !a.pago.anulado)
+            .reduce((acc: number, a: any) => acc + Number(a.monto || 0), 0) * 100
+        ) / 100;
         let moraCalculada = 0;
         let mesesMora = 0;
         let totalAdeudado = capitalPendiente;
@@ -418,6 +361,7 @@ expensasRouter.get(
           montoExtras,
           extras: extrasVigentes,
           capitalPendiente,
+          anticipoAplicado,
           moraCalculada,
           mesesMora,
           totalAdeudado,
@@ -442,73 +386,24 @@ expensasRouter.get(
 
 // ── GET /api/v1/expensas/morosos ─────────────────────────────────────────────
 // CA07: Listado de morosos y deudas vencidas por departamento
+// Query param opcional: fechaCorte=YYYY-MM-DD  → muestra deuda acumulada HASTA ese mes inclusive
 expensasRouter.get(
   '/morosos',
   authorizeRoles('Administrador', 'Directorio'),
   async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const ahora = new Date();
-
-      const expensasVencidas = await prisma.expensa.findMany({
-        where: {
-          OR: [
-            { estado: 'Moroso' },
-            {
-              fechaVencimiento: { lt: ahora },
-              saldoPendiente: { gt: 0 },
-            },
-          ],
-        },
-        include: {
-          departamento: {
-            include: {
-              propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
-            },
-          },
-          pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
-          aplicacionesAnticipos: { include: { pago: true } },
-        },
-        orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
-      });
-
-      // Agrupar por departamento
-      const morososMap = new Map<number, any>();
-
-      expensasVencidas.forEach((exp) => {
-        const dptoId = exp.idDepartamento;
-        if (!morososMap.has(dptoId)) {
-          morososMap.set(dptoId, {
-            idDepartamento: dptoId,
-            numero: exp.departamento.numero,
-            piso: exp.departamento.piso,
-            propietario: exp.departamento.propietario,
-            totalDeuda: 0,
-            expensasMoraCount: 0,
-            detalleExpensas: [],
-          });
+      const { fechaCorte } = req.query;
+      let fechaLimite: Date | undefined;
+      if (typeof fechaCorte === 'string' && fechaCorte.trim() !== '') {
+        const corte = fechaCorte.trim();
+        const d = new Date(`${corte}T23:59:59.999Z`);
+        if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== corte) {
+          res.status(400).json({ error: 'Validation Error', message: 'fechaCorte debe ser una fecha válida con formato YYYY-MM-DD' });
+          return;
         }
-
-        const info = morososMap.get(dptoId);
-        info.totalDeuda += Number(exp.saldoPendiente);
-        info.expensasMoraCount += 1;
-        info.detalleExpensas.push({
-          idExpensa: exp.idExpensa,
-          periodo: exp.periodo,
-          montoTotal: Number(exp.monto),
-          capitalPendiente: calcularCapitalPendiente(exp),
-          saldoPendiente: Number(exp.saldoPendiente),
-          fechaVencimiento: exp.fechaVencimiento,
-          tasaInteresMora: Number(exp.tasaInteresMora),
-        });
-      });
-
-      const listadoMorosos = Array.from(morososMap.values());
-
-      res.json({
-        totalMorosos: listadoMorosos.length,
-        totalDeudaGeneral: listadoMorosos.reduce((acc, m) => acc + m.totalDeuda, 0),
-        data: listadoMorosos,
-      });
+        fechaLimite = d;
+      }
+      res.json(await obtenerListadoMorosos(fechaLimite));
     } catch (err) {
       next(err);
     }
@@ -1236,20 +1131,21 @@ expensasRouter.put(
       const aguaFinal = montoAgua !== undefined ? Number(montoAgua) : Number(existente.montoAgua || 0);
       const totalFinal = calcularMontoTotalExpensa(baseFinal, aguaFinal, existente.extras);
 
-      const pagadoPrevio = Math.max(0, Number(existente.monto) - Number(existente.saldoPendiente));
-      const nuevoSaldo = Math.max(0, Math.round((totalFinal - pagadoPrevio) * 100) / 100);
-
-      const expensaActualizada = await prisma.expensa.update({
-        where: { idExpensa: id },
-        data: {
-          monto: totalFinal,
-          montoBase: baseFinal,
-          montoAgua: aguaFinal,
-          saldoPendiente: nuevoSaldo,
-          estado: nuevoSaldo === 0 ? 'Pagado' : existente.estado,
-          ...(fechaVencimiento ? { fechaVencimiento: new Date(fechaVencimiento) } : {}),
-        },
-        include: { departamento: true, extras: true },
+      const expensaActualizada = await prisma.$transaction(async (tx) => {
+        await tx.expensa.update({
+          where: { idExpensa: id },
+          data: {
+            monto: totalFinal,
+            montoBase: baseFinal,
+            montoAgua: aguaFinal,
+            ...(fechaVencimiento ? { fechaVencimiento: new Date(fechaVencimiento) } : {}),
+          },
+        });
+        await recalcularSaldoExpensa(tx, id);
+        return await tx.expensa.findUnique({
+          where: { idExpensa: id },
+          include: { departamento: true, extras: true },
+        });
       });
 
       await registrarAuditoria(
@@ -1558,25 +1454,24 @@ expensasRouter.post(
             inputMontoAgua !== undefined ? Number(inputMontoAgua) : Number(existente.montoAgua || 0);
           // Nota de compatibilidad: se preserva la lógica de extras vigentes sumándolos al total
           const totalFinal = calcularMontoTotalExpensa(baseFinal, aguaFinal, existente.extras);
-          const pagadoPrevio = Math.max(
-            0,
-            Number(existente.monto) - Number(existente.saldoPendiente)
-          );
-          const nuevoSaldo = Math.max(0, Math.round((totalFinal - pagadoPrevio) * 100) / 100);
 
-          const updated = await prisma.expensa.update({
-            where: { idExpensa: existente.idExpensa },
-            data: {
-              montoBase: baseFinal,
-              montoAgua: aguaFinal,
-              monto: totalFinal,
-              saldoPendiente: nuevoSaldo,
-              fechaVencimiento: vencimientoDate || existente.fechaVencimiento,
-              estado: nuevoSaldo === 0 ? 'Pagado' : existente.estado,
-            },
-            include: {
-              departamento: { select: { numero: true } },
-            },
+          const updated = await prisma.$transaction(async (tx) => {
+            await tx.expensa.update({
+              where: { idExpensa: existente.idExpensa },
+              data: {
+                montoBase: baseFinal,
+                montoAgua: aguaFinal,
+                monto: totalFinal,
+                fechaVencimiento: vencimientoDate || existente.fechaVencimiento,
+              },
+            });
+            await recalcularSaldoExpensa(tx, existente.idExpensa);
+            return await tx.expensa.findUniqueOrThrow({
+              where: { idExpensa: existente.idExpensa },
+              include: {
+                departamento: { select: { numero: true } },
+              },
+            });
           });
 
           await auditoriaService.registrarEvento({
@@ -1716,6 +1611,15 @@ expensasRouter.post(
   }
 );
 
+class ErrorNegocio extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    Object.setPrototypeOf(this, ErrorNegocio.prototype);
+  }
+}
+
 // Helper para registrar el ingreso contable y su destino (banco / caja)
 async function registrarIngresoContableDePago(
   tx: Prisma.TransactionClient,
@@ -1746,11 +1650,14 @@ async function registrarIngresoContableDePago(
   if (!catExpensa) {
     catExpensa = await tx.categoriaMovimiento.findFirst();
   }
+  if (!catExpensa) {
+    throw new ErrorNegocio(422, 'No existe la categoría de ingreso requerida');
+  }
 
   const mov = await tx.movimiento.create({
     data: {
       tipo: 'Ingreso',
-      idCategoria: catExpensa ? catExpensa.idCategoria : 1,
+      idCategoria: catExpensa.idCategoria,
       monto: params.montoTotal,
       descripcion: params.concepto,
       fecha: params.fechaPago,
@@ -1831,7 +1738,20 @@ expensasRouter.post(
         });
         return;
       }
-      const { montoPagado, interesPagado, metodoPago, esAnticipado, idCuenta, comprobanteUrl, referenciaQr, idExpensa, idDepartamento: idDeptoBody } = result.data;
+      const { montoPagado, interesPagado, metodoPago, esAnticipado, vigenteDesde, idCuenta, comprobanteUrl, referenciaQr, idExpensa, idDepartamento: idDeptoBody } = result.data;
+      let vigenteDesdeDate: Date | null = null;
+      if (esAnticipado) {
+        const primerDiaMesActualStr = `${fechaYMDLaPaz(new Date()).slice(0, 7)}-01`;
+        const vigenteDesdeStr = vigenteDesde || primerDiaMesActualStr;
+        if (vigenteDesdeStr < primerDiaMesActualStr) {
+          res.status(400).json({
+            error: 'Validation Error',
+            message: 'La vigencia del anticipo no puede ser anterior al mes actual',
+          });
+          return;
+        }
+        vigenteDesdeDate = new Date(`${vigenteDesdeStr}T00:00:00.000Z`);
+      }
       const paramId = req.params.id;
       const parsedId = parseInt(paramId);
 
@@ -1945,6 +1865,7 @@ expensasRouter.post(
               interesPagado: interesPagado ?? 0,
               metodoPago: metodoPago || 'Efectivo',
               esAnticipado: true,
+              vigenteDesde: vigenteDesdeDate,
               referenciaQr: referenciaQr?.trim() || null,
               idCuenta: finalIdCuenta || null,
               idMovimientoCaja,
@@ -2168,6 +2089,14 @@ expensasRouter.post(
           const err: any = new Error('El anticipo no pertenece al mismo departamento de la expensa');
           err.statusCode = 400;
           err.code = 'DEPARTAMENTO_NO_COINCIDE';
+          throw err;
+        }
+
+        if (anticipo.vigenteDesde && expensa.periodo.toISOString().slice(0, 10) < anticipo.vigenteDesde.toISOString().slice(0, 10)) {
+          const vigStr = anticipo.vigenteDesde.toISOString().slice(0, 7);
+          const err: any = new Error(`El anticipo aún no está vigente para este período (vigente desde ${vigStr})`);
+          err.statusCode = 400;
+          err.code = 'ANTICIPO_NO_VIGENTE';
           throw err;
         }
 

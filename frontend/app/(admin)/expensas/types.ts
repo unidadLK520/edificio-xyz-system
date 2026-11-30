@@ -9,6 +9,7 @@ export interface ExpensaItem {
   montoExtra?: number
   montoExtras?: number
   extraConcepto?: string
+  anticipoAplicado?: number
   saldoPendiente: number
   tasaInteresMora: number
   fechaVencimiento: string

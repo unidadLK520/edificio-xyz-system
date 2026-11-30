@@ -57,3 +57,32 @@ export function fechaHoraBolivia(
 export function fechaBolivia(v: string | Date | null | undefined): string {
   return fechaHoraBolivia(v, false)
 }
+
+const MESES_PERIODO = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+]
+
+/**
+ * Formatea un período ISO (YYYY-MM o YYYY-MM-DD...) como "Mes Año" en español
+ * tomando los primeros 7 caracteres sin usar new Date para evitar desfases horarios.
+ */
+export function formatearPeriodoMesAnio(periodo: string | Date | null | undefined): string {
+  if (!periodo) return '—'
+  const str = typeof periodo === 'string' ? periodo.trim() : periodo.toISOString()
+  const ym = str.slice(0, 7)
+  if (!/^\d{4}-\d{2}$/.test(ym)) return str
+  const [anio, mesStr] = ym.split('-')
+  const mesNombre = MESES_PERIODO[Number(mesStr) - 1]
+  return mesNombre ? `${mesNombre} ${anio}` : ym
+}
