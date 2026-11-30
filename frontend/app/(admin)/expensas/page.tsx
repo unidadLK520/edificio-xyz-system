@@ -49,7 +49,7 @@ import DetalleMoraModal from '@/components/DetalleMoraModal'
 import ProyeccionDeuda from '@/components/expensas/ProyeccionDeuda'
 import { useFechaSistema } from '@/context/FechaSistemaContext'
 import { apiFetch } from '@/lib/api'
-import { fechaSolo, fechaHoraBolivia } from '@/lib/fecha'
+import { fechaSolo, fechaHoraBolivia, formatearPeriodoMesAnio } from '@/lib/fecha'
 
 export interface ExpensaItem {
   idExpensa: number
@@ -135,6 +135,8 @@ export default function ExpensasPage() {
   const [filtroPeriodo, setFiltroPeriodo] = useState('Todos')
   const [activeTab, setActiveTab] = useState<'todas' | 'cuotas' | 'morosos' | 'simulador'>('todas')
   const [listadoMorosos, setListadoMorosos] = useState<any[]>([])
+  const [totalMorososCount, setTotalMorososCount] = useState<number>(0)
+  const [totalDeudaMorosos, setTotalDeudaMorosos] = useState<number>(0)
 
   const [simDptoSeleccionado, setSimDptoSeleccionado] = useState<number>(0)
 
@@ -403,6 +405,8 @@ export default function ExpensasPage() {
         const json = await res.json()
         if (json.data && Array.isArray(json.data)) {
           setListadoMorosos(json.data)
+          setTotalMorososCount(Number(json.totalMorosos ?? json.data.length) || 0)
+          setTotalDeudaMorosos(Number(json.totalDeudaGeneral) || 0)
         }
       }
     } catch { }
@@ -1129,7 +1133,7 @@ export default function ExpensasPage() {
             }`}
         >
           <UserX className="w-4 h-4" />
-          Listado de Morosos ({expensas.filter((e) => e.estado === 'Moroso').length})
+          Listado de Morosos ({totalMorososCount})
         </button>
         <button
           onClick={() => setActiveTab('simulador')}
@@ -1907,70 +1911,67 @@ export default function ExpensasPage() {
             <div className="text-right">
               <span className="text-xs font-bold text-[#7d776f]">Total Deuda Vencida:</span>
               <div className="text-xl font-black text-red-700 dark:text-red-400 font-mono">
-                Bs.{' '}
-                {expensas
-                  .filter((e) => e.estado === 'Moroso')
-                  .reduce((acc, m) => acc + m.saldoPendiente, 0)
-                  .toFixed(2)}
+                Bs. {totalDeudaMorosos.toFixed(2)}
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {expensas
-              .filter((e) => e.estado === 'Moroso')
-              .map((m, idx) => (
-                <div
-                  key={
-                    m.idExpensa
-                      ? `moroso-${m.idExpensa}-${idx}`
-                      : `moroso-${m.idDepartamento}-${idx}`
-                  }
-                  className="p-4 rounded-2xl bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 space-y-3"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-black text-base text-[#262422] dark:text-white">
-                        Departamento {m.departamento?.numero} (
-                        {m.departamento?.tipologia || 'Piso 1'})
-                      </h4>
-                      <p className="text-xs text-[#7d776f] dark:text-slate-400">
-                        Propietario:{' '}
-                        <span className="font-bold">{m.propietarioNombre}</span>
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-black">
-                      Vencido (En Mora)
+            {listadoMorosos.map((m) => (
+              <div
+                key={`moroso-dpto-${m.idDepartamento}`}
+                className="p-4 rounded-2xl bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 space-y-3"
+              >
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h4 className="font-black text-base text-[#262422] dark:text-white">
+                      Departamento {m.numero}{m.piso ? ` (Piso ${m.piso})` : ''}
+                    </h4>
+                    <p className="text-xs text-[#7d776f] dark:text-slate-400">
+                      Propietario:{' '}
+                      <span className="font-bold">
+                        {m.propietario
+                          ? `${m.propietario.nombres} ${m.propietario.apellidos}`
+                          : 'No registrado'}
+                      </span>
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-black">
+                    {m.expensasMoraCount} {m.expensasMoraCount === 1 ? 'expensa' : 'expensas'}
+                  </span>
+                </div>
+
+                <div className="p-3 rounded-xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 font-mono text-xs space-y-1.5">
+                  <div className="flex justify-between font-bold">
+                    <span>Saldo Vencido:</span>
+                    <span className="text-red-600 dark:text-red-400">
+                      Bs. {Number(m.totalDeuda || 0).toFixed(2)}
                     </span>
                   </div>
-
-                  <div className="p-3 rounded-xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 font-mono text-xs space-y-1">
-                    <div className="flex justify-between font-bold">
-                      <span>Saldo Vencido:</span>
-                      <span className="text-red-600 dark:text-red-400">
-                        Bs. {m.saldoPendiente.toFixed(2)}
-                      </span>
+                  {Array.isArray(m.detalleExpensas) && m.detalleExpensas.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {m.detalleExpensas.map((d: any) => (
+                        <span
+                          key={d.idExpensa}
+                          className="px-2 py-0.5 rounded-md bg-[#ede9e1] dark:bg-slate-800 text-[10px] text-[#5c5750] dark:text-slate-300"
+                        >
+                          {formatearPeriodoMesAnio(d.periodo)}
+                        </span>
+                      ))}
                     </div>
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      onClick={() => setSelectedExpensaParaMora(m)}
-                      className="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
-                      title="Ver cómo se calculó y acumuló la mora mes a mes (Requerimiento C 3)"
-                    >
-                      <TrendingUp className="w-3.5 h-3.5" />
-                      <span>Ver Desglose de Mora Acumulada</span>
-                    </button>
-                    <button
-                      onClick={() => handleVerEstadoCuenta(m.idDepartamento)}
-                      className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold"
-                    >
-                      Ver Estado de Cuenta
-                    </button>
-                  </div>
+                  )}
                 </div>
-              ))}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    onClick={() => handleVerEstadoCuenta(m.idDepartamento)}
+                    className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold"
+                  >
+                    Ver Estado de Cuenta
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       ) : (
