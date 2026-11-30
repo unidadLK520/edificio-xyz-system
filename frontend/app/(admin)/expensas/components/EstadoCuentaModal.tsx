@@ -1,3 +1,4 @@
+// frontend\app\(admin)\expensas\components\EstadoCuentaModal.tsx
 'use client'
 
 import React, { useState } from 'react'

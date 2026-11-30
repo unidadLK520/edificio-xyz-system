@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\BankExtractTable.tsx
 import React from 'react';
 import { Landmark, CheckCircle2, AlertTriangle, AlertCircle, Link2, Unlink, Sparkles, Loader2 } from 'lucide-react';
 import { fechaSolo } from '@/lib/fecha';

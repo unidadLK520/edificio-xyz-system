@@ -1,3 +1,4 @@
+// frontend\app\(admin)\departamentos\components\CatastroFilters.tsx
 import React from 'react';
 import { Building2, Car, Box, Layers, Search, Filter } from 'lucide-react';
 

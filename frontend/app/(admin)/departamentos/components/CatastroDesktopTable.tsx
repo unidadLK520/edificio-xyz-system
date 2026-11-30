@@ -1,3 +1,4 @@
+// frontend\app\(admin)\departamentos\components\CatastroDesktopTable.tsx
 import React from 'react';
 import { Building2, Car, Box, Eye, Edit, UserCheck, KeyRound, LockOpen } from 'lucide-react';
 import { UnidadItem } from '@/components/departamentos/types';

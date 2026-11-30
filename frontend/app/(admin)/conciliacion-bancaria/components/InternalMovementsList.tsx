@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\InternalMovementsList.tsx
 import React from 'react';
 import { FileCheck, Clock } from 'lucide-react';
 import { fechaSolo } from '@/lib/fecha';
