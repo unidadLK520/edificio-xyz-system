@@ -50,42 +50,42 @@ export const DepartamentosHeader: React.FC<DepartamentosHeaderProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#cec8bc] dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#cec8bc] dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2">
-            <Building2 className="w-3.5 h-3.5" />
-            Catastro de Departamentos, Parqueos y Bauleras
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-[10px] sm:text-xs font-semibold mb-1.5">
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">UI Mantenimiento e Inventario • Catastro de Unidades</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
-            Unidades, Propietarios e Inquilinos
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
+            Inventario de Unidades, Mantenimiento y Catastro
           </h1>
-          <p className="text-xs sm:text-sm text-[#66615b] dark:text-slate-400 mt-1">
-            Catastro integral del Edificio XYZ: {totalDeptos} Departamentos, {totalParqueos} Parqueos y {totalBauleras} Bauleras ({totalUnidades} unidades totales).
+          <p className="text-xs sm:text-sm text-[#66615b] dark:text-slate-400 mt-0.5 sm:mt-1 leading-snug">
+            Inventario integral del Edificio XYZ y control de estado/mantenimiento: {totalDeptos} Departamentos, {totalParqueos} Parqueos y {totalBauleras} Bauleras ({totalUnidades} unidades totales).
           </p>
         </div>
 
         <button
           onClick={onOpenCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-700 hover:bg-rose-600 active:bg-rose-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-rose-800/20 transition-all cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 sm:py-2.5 bg-rose-700 hover:bg-rose-600 active:bg-rose-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md shadow-rose-800/20 transition-all cursor-pointer min-h-[40px]"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           Registrar Nueva Unidad
         </button>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-[#cec8bc] dark:border-slate-800 pb-2 overflow-x-auto scrollbar-thin">
+      <div className="flex items-center gap-1.5 sm:gap-2 border-b border-[#cec8bc] dark:border-slate-800 pb-2 overflow-x-auto no-scrollbar scroll-smooth">
         <button
           type="button"
           onClick={() => setActiveTab('catastro')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'catastro'
               ? 'bg-rose-700 text-white shadow-md shadow-rose-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <Building2 className="w-4 h-4" />
-          <span>Catastro Inmobiliario</span>
-          <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/20 dark:bg-white/10">
+          <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span>Inventario & Catastro</span>
+          <span className="ml-1 px-1.5 py-0.2 rounded-md text-[10px] font-bold bg-white/20 dark:bg-white/10">
             {totalUnidades}
           </span>
         </button>
@@ -93,39 +93,41 @@ export const DepartamentosHeader: React.FC<DepartamentosHeaderProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab('tipos')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'tipos'
               ? 'bg-rose-700 text-white shadow-md shadow-rose-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <Layers className="w-4 h-4 text-blue-500" />
-          <span>Tipos de Departamentos</span>
+          <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 shrink-0" />
+          <span className="hidden sm:inline">Tipos de Departamentos</span>
+          <span className="sm:hidden">Tipos Deptos</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('agua')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'agua'
               ? 'bg-rose-700 text-white shadow-md shadow-rose-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <Building2 className="w-4 h-4 text-blue-500" />
-          <span>Consumo de Agua (Bs)</span>
+          <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 shrink-0" />
+          <span className="hidden sm:inline">Consumo de Agua (Bs)</span>
+          <span className="sm:hidden">Consumo Agua</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('parametros')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 ${
+          className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'parametros'
               ? 'bg-rose-700 text-white shadow-md shadow-rose-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <Sliders className="w-4 h-4 text-amber-500" />
+          <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
           <span>Reglas & Mora</span>
         </button>
       </div>
