@@ -54,6 +54,57 @@ async function getSaldoInicialBase(): Promise<number> {
   return isNaN(num) ? 0 : num;
 }
 
+export async function calcularSaldoCaja(fechaDesde?: Date, fechaHasta?: Date) {
+  const saldoBase = await getSaldoInicialBase();
+
+  const todosMovsNoAnulados = await prisma.caja.findMany({
+    where: { anulado: false },
+    orderBy: { fecha: 'asc' },
+  });
+
+  let ingresosHistoricos = 0;
+  let egresosHistoricos = 0;
+  let ingresosPrevios = 0;
+  let egresosPrevios = 0;
+  let totalIngresosPeriodo = 0;
+  let totalEgresosPeriodo = 0;
+  const movimientosPeriodo: typeof todosMovsNoAnulados = [];
+
+  for (const m of todosMovsNoAnulados) {
+    const val = Number(m.monto);
+    const mFecha = new Date(m.fecha);
+
+    if (m.tipo === 'Ingreso') ingresosHistoricos += val;
+    else if (m.tipo === 'Egreso') egresosHistoricos += val;
+
+    if (fechaDesde && mFecha < fechaDesde) {
+      if (m.tipo === 'Ingreso') ingresosPrevios += val;
+      else if (m.tipo === 'Egreso') egresosPrevios += val;
+    }
+
+    const cumpleDesde = !fechaDesde || mFecha >= fechaDesde;
+    const cumpleHasta = !fechaHasta || mFecha <= fechaHasta;
+    if (cumpleDesde && cumpleHasta) {
+      if (m.tipo === 'Ingreso') totalIngresosPeriodo += val;
+      else if (m.tipo === 'Egreso') totalEgresosPeriodo += val;
+      movimientosPeriodo.push(m);
+    }
+  }
+
+  const saldoInicial = saldoBase + ingresosPrevios - egresosPrevios;
+  const saldoFinal = saldoInicial + totalIngresosPeriodo - totalEgresosPeriodo;
+  const saldoDisponibleActual = saldoBase + ingresosHistoricos - egresosHistoricos;
+
+  return {
+    saldoInicial,
+    totalIngresos: totalIngresosPeriodo,
+    totalEgresos: totalEgresosPeriodo,
+    saldoFinal,
+    saldoDisponibleActual,
+    movimientosPeriodo,
+  };
+}
+
 // -----------------------------------------------------------------------------
 // POST /api/v1/caja - Registrar movimiento de caja
 // -----------------------------------------------------------------------------
@@ -139,48 +190,13 @@ cajaRouter.get(
         return;
       }
 
-      const saldoBase = await getSaldoInicialBase();
-
-      // Movimientos no anulados históricos
-      const todosMovsNoAnulados = await prisma.caja.findMany({
-        where: { anulado: false },
-        orderBy: { fecha: 'asc' },
-      });
-
-      // Saldo disponible actual (todos los no anulados históricos + base)
-      let ingresosHistoricos = 0;
-      let egresosHistoricos = 0;
-      let ingresosPrevios = 0;
-      let egresosPrevios = 0;
-      let totalIngresosPeriodo = 0;
-      let totalEgresosPeriodo = 0;
-
-      for (const m of todosMovsNoAnulados) {
-        const val = Number(m.monto);
-        const mFecha = new Date(m.fecha);
-
-        // Histórico global
-        if (m.tipo === 'Ingreso') ingresosHistoricos += val;
-        else if (m.tipo === 'Egreso') egresosHistoricos += val;
-
-        // Si hay filtro de fecha 'desde'
-        if (fechaDesde && mFecha < fechaDesde) {
-          if (m.tipo === 'Ingreso') ingresosPrevios += val;
-          else if (m.tipo === 'Egreso') egresosPrevios += val;
-        }
-
-        // Dentro del período
-        const cumpleDesde = !fechaDesde || mFecha >= fechaDesde;
-        const cumpleHasta = !fechaHasta || mFecha <= fechaHasta;
-        if (cumpleDesde && cumpleHasta) {
-          if (m.tipo === 'Ingreso') totalIngresosPeriodo += val;
-          else if (m.tipo === 'Egreso') totalEgresosPeriodo += val;
-        }
-      }
-
-      const saldoInicialPeriodo = saldoBase + ingresosPrevios - egresosPrevios;
-      const saldoFinalPeriodo = saldoInicialPeriodo + totalIngresosPeriodo - totalEgresosPeriodo;
-      const saldoDisponibleActual = saldoBase + ingresosHistoricos - egresosHistoricos;
+      const {
+        saldoInicial: saldoInicialPeriodo,
+        totalIngresos: totalIngresosPeriodo,
+        totalEgresos: totalEgresosPeriodo,
+        saldoFinal: saldoFinalPeriodo,
+        saldoDisponibleActual,
+      } = await calcularSaldoCaja(fechaDesde, fechaHasta);
 
       res.json({
         success: true,

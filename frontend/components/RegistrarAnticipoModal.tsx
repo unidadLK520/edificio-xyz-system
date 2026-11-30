@@ -7,6 +7,7 @@
 import React, { useState } from 'react'
 import { Wallet, X, AlertCircle, CheckCircle2, DollarSign, Building2, User } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { useFechaSistema } from '@/context/FechaSistemaContext'
 
 interface RegistrarAnticipoModalProps {
   isOpen: boolean
@@ -23,6 +24,12 @@ export default function RegistrarAnticipoModal({
   personasList,
   onSuccess
 }: RegistrarAnticipoModalProps) {
+  const { fechaSistema } = useFechaSistema()
+  const ahoraLocal = new Date()
+  const mesMinimoActual = `${ahoraLocal.getFullYear()}-${String(ahoraLocal.getMonth() + 1).padStart(2, '0')}`
+  const mesSistema = (fechaSistema || '').slice(0, 7)
+  const mesDefault = mesSistema > mesMinimoActual ? mesSistema : mesMinimoActual
+
   const [selectedDeptoId, setSelectedDeptoId] = useState<number | ''>(
     departamentos[0]?.idDepartamento || ''
   )
@@ -30,6 +37,7 @@ export default function RegistrarAnticipoModal({
     personasList[0]?.idPersona || ''
   )
   const [montoAnticipo, setMontoAnticipo] = useState<number | ''>(1000)
+  const [vigenteDesdeMes, setVigenteDesdeMes] = useState<string>(mesDefault)
   const [metodoPago, setMetodoPago] = useState<string>('Transferencia')
   const [glosaComprobante, setGlosaComprobante] = useState<string>('Anticipo de Expensas')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -71,6 +79,7 @@ export default function RegistrarAnticipoModal({
           interesPagado: 0,
           metodoPago,
           esAnticipado: true,
+          vigenteDesde: vigenteDesdeMes ? `${vigenteDesdeMes}-01` : undefined,
           comprobanteUrl: glosaComprobante.trim() || undefined
         })
       })
@@ -188,6 +197,23 @@ export default function RegistrarAnticipoModal({
             />
             <p className="text-[10px] text-[#7d776f] mt-1">
               Ejemplo pliego: Recibir Bs 1,000 y descontar progresivamente según las expensas generadas.
+            </p>
+          </div>
+
+          {/* Vigente desde (mes) */}
+          <div>
+            <label className="block font-bold text-[#262422] dark:text-white mb-1">
+              Vigente desde (mes)
+            </label>
+            <input
+              type="month"
+              min={mesMinimoActual}
+              value={vigenteDesdeMes}
+              onChange={(e) => setVigenteDesdeMes(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#dfd9ce] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-xs text-[#262422] dark:text-white font-mono"
+            />
+            <p className="text-[10px] text-[#7d776f] mt-1">
+              Solo desde el mes actual en adelante. Cubre las expensas que se generen desde ese mes.
             </p>
           </div>
 

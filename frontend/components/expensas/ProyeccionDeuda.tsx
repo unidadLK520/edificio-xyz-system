@@ -14,6 +14,8 @@ interface CargoProyeccion {
   fechaVencimiento: string
   capital: number
   agua: number
+  anticipo: number
+  anticipoAplicado?: number
   mesesMora: number
   mora: number
   total: number
@@ -32,6 +34,11 @@ interface ProyeccionResponse {
   fecha: string
   cargos: CargoProyeccion[]
   anticiposAFavor: number
+  anticipo?: {
+    restante: number
+    cubreHasta: string | null
+    aplicadoEnEmitidas?: number
+  }
   aguaSugerida: number | null
   totales: TotalesProyeccion
   avisos: string[]
@@ -55,6 +62,12 @@ function toYMD(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const dia = String(d.getDate()).padStart(2, '0')
   return `${y}-${m}-${dia}`
+}
+
+function formatMesAnio(periodo?: string | null): string {
+  if (!periodo || !/^\d{4}-\d{2}/.test(periodo)) return '—'
+  const [y, m] = periodo.slice(0, 7).split('-')
+  return `${m}/${y}`
 }
 
 export default function ProyeccionDeuda({
@@ -225,6 +238,7 @@ export default function ProyeccionDeuda({
                   <th className="py-2 px-2.5">Tipo</th>
                   <th className="py-2 px-2.5 text-right">Capital</th>
                   <th className="py-2 px-2.5 text-right">Agua</th>
+                  <th className="py-2 px-2.5 text-right">Anticipo</th>
                   <th className="py-2 px-2.5 text-right">Mora</th>
                   <th className="py-2 px-2.5 text-right">Total</th>
                 </tr>
@@ -232,7 +246,7 @@ export default function ProyeccionDeuda({
               <tbody className="divide-y divide-[#cec8bc]/40 dark:divide-slate-800">
                 {proyeccion.cargos.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-4 text-center text-[#7d776f] dark:text-slate-400 italic">
+                    <td colSpan={8} className="py-4 text-center text-[#7d776f] dark:text-slate-400 italic">
                       Sin cargos pendientes ni proyectados a esta fecha.
                     </td>
                   </tr>
@@ -263,6 +277,24 @@ export default function ProyeccionDeuda({
                         {c.agua > 0 ? `Bs. ${c.agua.toFixed(2)}` : '—'}
                       </td>
                       <td className="py-2 px-2.5 text-right font-mono">
+                        {c.tipo === 'EXISTENTE' ? (
+                          (c.anticipoAplicado ?? 0) > 0 ? (
+                            <span
+                              className="text-[#7d776f] dark:text-slate-400"
+                              title="Ya aplicado a esta expensa; el capital mostrado ya lo descuenta"
+                            >
+                              -Bs. {(c.anticipoAplicado ?? 0).toFixed(2)}
+                            </span>
+                          ) : (
+                            <span className="text-[#7d776f] dark:text-slate-400">—</span>
+                          )
+                        ) : c.anticipo > 0 ? (
+                          <span className="text-emerald-700 dark:text-emerald-400">-Bs. {c.anticipo.toFixed(2)}</span>
+                        ) : (
+                          <span className="text-[#7d776f] dark:text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-2 px-2.5 text-right font-mono">
                         {c.mora > 0 ? (
                           <span className="text-rose-600 font-bold">
                             +Bs. {c.mora.toFixed(2)}
@@ -283,6 +315,28 @@ export default function ProyeccionDeuda({
                   ))
                 )}
               </tbody>
+              {proyeccion.cargos.length > 0 && (
+                <tfoot>
+                  <tr className="border-t-2 border-[#cec8bc] dark:border-slate-700 bg-[#ede9e1]/60 dark:bg-slate-800/60 font-mono font-bold text-xs">
+                    <td colSpan={3} className="py-2 px-2.5 text-[#262422] dark:text-white uppercase text-[10px]">
+                      Totales
+                    </td>
+                    <td className="py-2 px-2.5 text-right text-[#262422] dark:text-white">
+                      Bs. {proyeccion.totales.capital.toFixed(2)}
+                    </td>
+                    <td className="py-2 px-2.5 text-right text-[#5c5750] dark:text-slate-400">—</td>
+                    <td className="py-2 px-2.5 text-right text-emerald-700 dark:text-emerald-400">
+                      {proyeccion.totales.anticipos > 0 ? `-Bs. ${proyeccion.totales.anticipos.toFixed(2)}` : '—'}
+                    </td>
+                    <td className="py-2 px-2.5 text-right text-rose-600">
+                      {proyeccion.totales.mora > 0 ? `+Bs. ${proyeccion.totales.mora.toFixed(2)}` : 'Bs. 0.00'}
+                    </td>
+                    <td className="py-2 px-2.5 text-right text-[#262422] dark:text-white">
+                      Bs. {proyeccion.totales.totalAPagar.toFixed(2)}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
 
@@ -321,6 +375,36 @@ export default function ProyeccionDeuda({
               </span>
             </div>
           </div>
+
+          {/* Resumen de Bolsa de Anticipos */}
+          {proyeccion.anticipo && (
+            <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1 font-mono text-xs">
+              <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
+                <span>Anticipo disponible:</span>
+                <span className="font-bold text-amber-800 dark:text-amber-300">
+                  Bs. {proyeccion.anticiposAFavor.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
+                <span>Aplicado en expensas emitidas:</span>
+                <span className="font-bold text-[#7d776f] dark:text-slate-400">
+                  Bs. {(proyeccion.anticipo.aplicadoEnEmitidas ?? 0).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
+                <span>Cubre hasta:</span>
+                <span className="font-bold text-[#262422] dark:text-white">
+                  {formatMesAnio(proyeccion.anticipo.cubreHasta)}
+                </span>
+              </div>
+              <div className="flex justify-between text-[#5c5750] dark:text-slate-300">
+                <span>Anticipo restante:</span>
+                <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                  Bs. {proyeccion.anticipo.restante.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          )}
 
           {/* Avisos del Backend */}
           {proyeccion.avisos && proyeccion.avisos.length > 0 && (

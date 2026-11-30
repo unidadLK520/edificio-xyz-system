@@ -53,6 +53,8 @@ export default function ExpensasPage() {
   const [filtroPeriodo, setFiltroPeriodo] = useState('Todos')
   const [activeTab, setActiveTab] = useState<'todas' | 'cuotas' | 'morosos' | 'simulador'>('todas')
   const [listadoMorosos, setListadoMorosos] = useState<any[]>([])
+  const [totalMorososCount, setTotalMorososCount] = useState<number>(0)
+  const [totalDeudaMorosos, setTotalDeudaMorosos] = useState<number>(0)
   const [simDptoSeleccionado, setSimDptoSeleccionado] = useState<number>(0)
 
   const periodosDisponibles = useMemo(() => {
@@ -184,16 +186,89 @@ export default function ExpensasPage() {
     }
   }, [])
 
-  const fetchExpensas = useCallback(async (overrideEstado?: string) => {
-    setIsLoading(true)
-    setApiError(null)
-    try {
-      const estadoActual = overrideEstado !== undefined ? overrideEstado : filtroEstado
-      const estadoParam = estadoActual && estadoActual !== 'Todos' ? `&estado=${estadoActual}` : ''
-      const res = await apiFetch(`/api/v1/expensas?limit=500${estadoParam}`)
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}))
-        setApiError(errJson.message || 'Error al conectar con el servidor de expensas.')
+  const fetchExpensas = useCallback(
+    async (overrideEstado?: string) => {
+      setIsLoading(true)
+      setApiError(null)
+      try {
+        const estadoActual = overrideEstado !== undefined ? overrideEstado : filtroEstado
+        const estadoParam =
+          estadoActual && estadoActual !== 'Todos' ? `&estado=${estadoActual}` : ''
+        const res = await apiFetch(`/api/v1/expensas?limit=500${estadoParam}`)
+        if (!res.ok) {
+          const errJson = await res.json().catch(() => ({}))
+          setApiError(errJson.message || 'Error al conectar con el servidor de expensas.')
+          setExpensas([])
+          return
+        }
+        const json = await res.json()
+        if (json.data && Array.isArray(json.data)) {
+          const mapped: ExpensaItem[] = json.data.map((item: any) => {
+            const tipologiaDepto =
+              item.departamento?.tipologia || item.departamento?.tipo?.nombre || 'General'
+
+            const tipoItem = tiposDepartamentoRef.current.find(
+              (t) => t.nombre.toLowerCase() === tipologiaDepto.toLowerCase()
+            )
+            const baseDefault = tipoItem ? Number(tipoItem.montoExpensa) : 0
+            const montoBase =
+              item.montoBase !== undefined && item.montoBase !== null && item.montoBase > 0
+                ? Number(item.montoBase)
+                : baseDefault
+
+            const montoExtra = Number(item.montoExtras ?? item.montoExtra ?? 0)
+            const extraConcepto =
+              item.extras && item.extras.length > 0
+                ? item.extras.map((x: any) => x.concepto).join(', ')
+                : item.extraConcepto || (montoExtra > 0 ? 'Cargo Extra' : '')
+
+            const montoAgua = Number(item.montoAgua || 0)
+            const totalCalculado = Number(item.monto ?? montoBase + montoAgua + montoExtra)
+            const saldoCalc = Number(item.saldoPendiente ?? totalCalculado)
+            const estadoCalc = item.estado === 'Pagado' && saldoCalc > 0 ? 'Parcial' : item.estado
+
+            return {
+              idExpensa: item.idExpensa,
+              idDepartamento: item.idDepartamento,
+              periodo: fechaSolo(item.periodo),
+              monto: totalCalculado,
+              montoBase,
+              montoAgua,
+              montoExtra,
+              extraConcepto,
+              anticipoAplicado: Number(item.anticipoAplicado || 0),
+              saldoPendiente: saldoCalc,
+              tasaInteresMora: Number(item.tasaInteresMora || 0),
+              fechaVencimiento: fechaSolo(item.fechaVencimiento),
+              estado: estadoCalc,
+              moraCalculada: Number(
+                item.moraCalculada ??
+                  item.montoMora ??
+                  (saldoCalc > totalCalculado ? saldoCalc - totalCalculado : 0)
+              ),
+              mesesMora: Number(item.mesesMora || (saldoCalc > totalCalculado ? 1 : 0)),
+              departamento: item.departamento
+                ? {
+                    ...item.departamento,
+                    tipologia: tipologiaDepto
+                  }
+                : undefined,
+              propietarioNombre: item.departamento?.propietario
+                ? `${item.departamento.propietario.nombres || ''} ${item.departamento.propietario.apellidos || ''}`.trim()
+                : item.propietarioNombre || '—',
+              inquilinoNombre: item.departamento?.inquilino
+                ? `${item.departamento.inquilino.nombres || ''} ${item.departamento.inquilino.apellidos || ''}`.trim()
+                : item.inquilinoNombre || '—',
+              pagadoPor: item.pagadoPor,
+              pagos: item.pagos || []
+            }
+          })
+          setExpensas(mapped)
+        } else {
+          setExpensas([])
+        }
+      } catch (err: any) {
+        setApiError(err?.message || 'Error de red al conectar con el servidor de expensas.')
         setExpensas([])
         return
       }
@@ -254,6 +329,8 @@ export default function ExpensasPage() {
         const json = await res.json()
         if (json.data && Array.isArray(json.data)) {
           setListadoMorosos(json.data)
+          setTotalMorososCount(Number(json.totalMorosos ?? json.data.length) || 0)
+          setTotalDeudaMorosos(Number(json.totalDeudaGeneral) || 0)
         }
       }
     } catch {}
@@ -581,7 +658,7 @@ export default function ExpensasPage() {
         apiError={apiError}
         onRetry={() => fetchExpensas()}
         totalExpensasCount={expensas.length}
-        morososCount={listadoMorosos.length}
+        morososCount={totalMorososCount}
         politicaMora={politicaMora}
         onOpenExtractoGeneral={() => setIsExtractoGeneralOpen(true)}
         onOpenConfigMora={() => setIsMoraModalOpen(true)}
@@ -647,8 +724,8 @@ export default function ExpensasPage() {
 
       {activeTab === 'morosos' && (
         <MorososTab
-          expensas={expensas}
-          onSelectExpensaParaMora={setSelectedExpensaParaMora}
+          listadoMorosos={listadoMorosos}
+          totalDeudaMorosos={totalDeudaMorosos}
           onVerEstadoCuenta={handleVerEstadoCuenta}
         />
       )}
