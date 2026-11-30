@@ -144,6 +144,9 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                 >
                   Extras (Bs)
                 </th>
+                <th className="py-2.5 px-1.5 font-mono text-right text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                  Anticipo (Bs)
+                </th>
                 <th className="py-2.5 px-2 font-mono text-right whitespace-nowrap">Total (Bs)</th>
                 <th className="py-2.5 px-2 font-mono text-right whitespace-nowrap">Saldo (Bs)</th>
                 <th className="py-2.5 px-1.5 text-center whitespace-nowrap">Estado</th>
@@ -154,7 +157,7 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
               {expensasFiltradas.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={11}
+                    colSpan={12}
                     className="py-8 text-center text-[#7d776f] dark:text-slate-500"
                   >
                     No se encontraron expensas registradas con los filtros seleccionados.
@@ -175,7 +178,7 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                     >
                       {isNewPeriod && (
                         <tr className="bg-[#ded7c9]/80 dark:bg-slate-950/80 border-t-2 border-b border-[#c4bcad] dark:border-slate-800">
-                          <td colSpan={11} className="py-2 px-3">
+                          <td colSpan={12} className="py-2 px-3">
                             <div className="flex items-center justify-between text-xs">
                               <div className="flex items-center gap-2">
                                 <Calendar className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
@@ -255,6 +258,14 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                               {item.extraConcepto || 'Extra'}
                             </div>
                           )}
+                        </td>
+
+                        <td className="py-2.5 px-1.5 font-mono text-right text-amber-700 dark:text-amber-400 whitespace-nowrap text-xs">
+                          <span className="font-bold">
+                            {item.anticipoAplicado && Number(item.anticipoAplicado) > 0
+                              ? `-Bs. ${Number(item.anticipoAplicado).toFixed(2)}`
+                              : '—'}
+                          </span>
                         </td>
 
                         <td className="py-2.5 px-2 font-mono text-right whitespace-nowrap">
@@ -463,7 +474,15 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                           {item.montoExtra && Number(item.montoExtra) > 0 ? `+Bs.&nbsp;${Number(item.montoExtra).toFixed(2)}` : '—'}
                         </div>
                       </div>
-                      <div className="col-span-3 pt-1.5 mt-0.5 border-t border-[#cec8bc]/50 dark:border-slate-800 flex justify-between items-center text-xs">
+                      <div className="col-span-3 pt-1.5 mt-0.5 border-t border-[#cec8bc]/50 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <div>
+                          <span className="text-[10px] text-amber-700 dark:text-amber-400 font-sans">Anticipo: </span>
+                          <span className="font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                            {item.anticipoAplicado && Number(item.anticipoAplicado) > 0
+                              ? `-Bs.\u00a0${Number(item.anticipoAplicado).toFixed(2)}`
+                              : '—'}
+                          </span>
+                        </div>
                         <div>
                           <span className="text-[10px] text-[#7d776f] dark:text-slate-400 font-sans">Total: </span>
                           <span className="font-black text-emerald-800 dark:text-emerald-300 whitespace-nowrap">

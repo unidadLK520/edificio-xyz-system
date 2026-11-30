@@ -11,9 +11,6 @@ importers:
       frontend:
         specifier: 2.0.0-alpha.4
         version: 2.0.0-alpha.4
-      next-auth:
-        specifier: ^4.24.15
-        version: 4.24.15(next@15.5.24(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
     devDependencies:
       prettier:
         specifier: ^3.5.3
@@ -124,6 +121,9 @@ importers:
       next:
         specifier: ^15.2.1
         version: 15.5.24(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      next-auth:
+        specifier: ^4.24.15
+        version: 4.24.15(next@15.5.24(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react:
         specifier: ^19.0.0
         version: 19.2.8
@@ -7239,7 +7239,7 @@ snapshots:
 
   negotiator@0.6.3: {}
 
-  next-auth@4.24.15(next@15.5.24(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  next-auth@4.24.15(next@15.5.24(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@babel/runtime': 7.29.15
       '@panva/hkdf': 1.2.1
