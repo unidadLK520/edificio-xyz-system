@@ -1,3 +1,4 @@
+// frontend\app\(admin)\departamentos\components\DepartamentosHeader.tsx
 import React from 'react';
 import { Building2, Plus, Layers, Sliders, CheckCircle2, AlertCircle } from 'lucide-react';
 

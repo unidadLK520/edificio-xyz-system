@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\FiltersBar.tsx
 import React from 'react';
 import { Search } from 'lucide-react';
 

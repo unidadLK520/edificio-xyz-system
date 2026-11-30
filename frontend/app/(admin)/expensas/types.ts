@@ -36,27 +36,4 @@ export interface ExpensaItem {
   fechaPago?: string | Date
 }
 
-export function formatPeriodoEspanol(periodoStr?: string | null): string {
-  if (!periodoStr) return '—'
-  const clean = periodoStr.slice(0, 7)
-  const [year, month] = clean.split('-')
-  const meses = [
-    'Enero',
-    'Febrero',
-    'Marzo',
-    'Abril',
-    'Mayo',
-    'Junio',
-    'Julio',
-    'Agosto',
-    'Septiembre',
-    'Octubre',
-    'Noviembre',
-    'Diciembre'
-  ]
-  const mIdx = Number(month) - 1
-  if (mIdx >= 0 && mIdx < 12 && year) {
-    return `${meses[mIdx]} ${year}`
-  }
-  return periodoStr
-}
+export { formatearPeriodoMesAnio as formatPeriodoEspanol } from '@/lib/fecha'

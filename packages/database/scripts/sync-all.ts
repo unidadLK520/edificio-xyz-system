@@ -1,3 +1,4 @@
+// frontend\node_modules\@edificio-xyz\database\scripts\sync-all.ts
 import { spawn, execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';

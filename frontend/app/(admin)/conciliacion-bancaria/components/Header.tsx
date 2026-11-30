@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\Header.tsx
 import React from 'react';
 import { Landmark, Scale, Download, RefreshCw } from 'lucide-react';
 import type { CuentaBancariaItem } from '@/lib/services/finanzas.service';

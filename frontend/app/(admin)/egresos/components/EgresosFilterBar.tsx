@@ -1,3 +1,4 @@
+// frontend\app\(admin)\egresos\components\EgresosFilterBar.tsx
 import React from 'react';
 import { Search, Filter, Tag } from 'lucide-react';
 

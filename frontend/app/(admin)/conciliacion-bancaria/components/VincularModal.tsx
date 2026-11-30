@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\VincularModal.tsx
 import React from 'react';
 import { X, AlertCircle, Link2, Unlink, Loader2, AlertTriangle } from 'lucide-react';
 import { fechaSolo } from '@/lib/fecha';

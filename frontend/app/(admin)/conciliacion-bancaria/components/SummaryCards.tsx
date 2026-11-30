@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\SummaryCards.tsx
 import React from 'react';
 
 interface SummaryData {
