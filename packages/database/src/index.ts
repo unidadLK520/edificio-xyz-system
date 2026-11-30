@@ -10,8 +10,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createDefaultClient(): PrismaClient {
+  const dbUrl = process.env.DATABASE_URL || process.env.DIRECT_URL;
   return new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+    ...(dbUrl ? { datasources: { db: { url: dbUrl } } } : {}),
   });
 }
 
