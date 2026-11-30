@@ -1,3 +1,4 @@
+// frontend\app\(admin)\egresos\components\EgresosSummaryCards.tsx
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Scale } from 'lucide-react';
 

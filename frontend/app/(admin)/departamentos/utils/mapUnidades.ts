@@ -1,3 +1,4 @@
+// frontend\app\(admin)\departamentos\utils\mapUnidades.ts
 import { UnidadItem } from '@/components/departamentos/types';
 
 export function mapUnidadesFromApi(data: any[]): UnidadItem[] {

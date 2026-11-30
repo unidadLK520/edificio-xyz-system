@@ -1,3 +1,4 @@
+// frontend\app\(admin)\departamentos\utils\departamentosActions.ts
 import { apiFetch } from '@/lib/api';
 import { UnidadItem, DepartamentoFormData, TipoDepartamentoItem } from '@/components/departamentos/types';
 import { AssignmentsChangeData } from '@/components/departamentos/EditarDepartamentoModal';

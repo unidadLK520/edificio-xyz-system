@@ -1,3 +1,4 @@
+// frontend\app\(admin)\egresos\components\EgresosHeader.tsx
 import React from 'react';
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Tag } from 'lucide-react';
 

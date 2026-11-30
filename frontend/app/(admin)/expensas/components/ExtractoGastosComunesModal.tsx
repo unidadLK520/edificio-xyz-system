@@ -1,3 +1,4 @@
+// frontend\app\(admin)\expensas\components\ExtractoGastosComunesModal.tsx
 'use client'
 
 import React from 'react'

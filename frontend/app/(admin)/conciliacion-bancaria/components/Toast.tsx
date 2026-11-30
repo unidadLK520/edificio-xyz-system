@@ -1,3 +1,4 @@
+// frontend\app\(admin)\conciliacion-bancaria\components\Toast.tsx
 import React from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 

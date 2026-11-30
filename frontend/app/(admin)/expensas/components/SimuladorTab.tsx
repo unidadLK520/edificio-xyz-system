@@ -3,7 +3,7 @@
 
 import React from 'react'
 import { Sparkles } from 'lucide-react'
-import ProyeccionDeuda from '@/components/expensas/ProyeccionDeuda'
+import ProyeccionDeuda from './ProyeccionDeuda'
 
 interface SimuladorTabProps {
   simDptoSeleccionado: number

@@ -1,3 +1,4 @@
+// frontend\app\(admin)\egresos\components\EgresosTable.tsx
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Building, FileCheck, Eye, Trash2, Loader2, Edit2 } from 'lucide-react';
 
