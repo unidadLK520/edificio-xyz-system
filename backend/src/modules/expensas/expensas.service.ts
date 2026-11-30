@@ -1297,23 +1297,27 @@ export async function aplicarAnticiposFIFO(
   return expensa;
 }
 
-export async function obtenerListadoMorosos(fechaLimite: Date = new Date()) {
-  const expensasVencidas = await prisma.expensa.findMany({
-    where: {
-      fechaVencimiento: { lte: fechaLimite },
-      saldoPendiente: { gt: 0 },
-    },
-    include: {
-      departamento: {
-        include: {
-          propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
-        },
+export async function obtenerListadoMorosos(fechaLimite: Date = new Date(), idDepartamento?: number) {
+  const [expensasVencidas, totalDepartamentos] = await Promise.all([
+    prisma.expensa.findMany({
+      where: {
+        fechaVencimiento: { lte: fechaLimite },
+        saldoPendiente: { gt: 0 },
+        ...(idDepartamento !== undefined ? { idDepartamento } : {}),
       },
-      pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
-      aplicacionesAnticipos: { include: { pago: true } },
-    },
-    orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
-  });
+      include: {
+        departamento: {
+          include: {
+            propietario: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true, telefono: true, correo: true } },
+          },
+        },
+        pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+        aplicacionesAnticipos: { include: { pago: true } },
+      },
+      orderBy: [{ idDepartamento: 'asc' }, { periodo: 'asc' }],
+    }),
+    prisma.departamento.count(),
+  ]);
 
   const morososMap = new Map<number, any>();
 
@@ -1327,11 +1331,14 @@ export async function obtenerListadoMorosos(fechaLimite: Date = new Date()) {
         propietario: exp.departamento.propietario,
         totalDeuda: 0,
         expensasMoraCount: 0,
+        diasAtraso: 0,
         detalleExpensas: [],
       });
     }
 
     const info = morososMap.get(dptoId);
+    const dias = Math.max(0, diferenciaDiasLaPaz(exp.fechaVencimiento, fechaLimite));
+    if (dias > info.diasAtraso) info.diasAtraso = dias;
     info.totalDeuda += Number(exp.saldoPendiente);
     info.expensasMoraCount += 1;
     info.detalleExpensas.push({
@@ -1346,9 +1353,14 @@ export async function obtenerListadoMorosos(fechaLimite: Date = new Date()) {
   });
 
   const listadoMorosos = Array.from(morososMap.values());
+  const totalMorosos = listadoMorosos.length;
+  const tasaMorosidad =
+    totalDepartamentos > 0 ? Math.round((totalMorosos / totalDepartamentos) * 1000) / 10 : 0;
 
   return {
-    totalMorosos: listadoMorosos.length,
+    totalMorosos,
+    totalDepartamentos,
+    tasaMorosidad,
     totalDeudaGeneral: listadoMorosos.reduce((acc, m) => acc + m.totalDeuda, 0),
     data: listadoMorosos,
   };

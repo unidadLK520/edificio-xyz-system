@@ -24,6 +24,15 @@ import { authorizeRoles } from '../middlewares/role.middleware';
 import { auditoriaService } from '../modules/auditoria';
 import { FINANZAS_TX_OPTIONS } from '../middlewares/finanzas-permissions.middleware';
 
+class ErrorNegocio extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    Object.setPrototypeOf(this, ErrorNegocio.prototype);
+  }
+}
+
 export const personalRouter: IRouter = Router();
 personalRouter.use(authMiddleware);
 
@@ -555,6 +564,9 @@ personalRouter.post(
             (await tx.categoriaMovimiento.findFirst({
               where: { tipo: 'Egreso' },
             }));
+          if (!categoriaSueldos) {
+            throw new ErrorNegocio(422, 'No existe la categoría de egreso requerida');
+          }
 
           const neto =
             Number(salarioPagado) +
@@ -574,7 +586,7 @@ personalRouter.post(
           const nuevoMovimiento = await tx.movimiento.create({
             data: {
               tipo: 'Egreso',
-              idCategoria: categoriaSueldos ? categoriaSueldos.idCategoria : 5,
+              idCategoria: categoriaSueldos.idCategoria,
               monto: Math.round(montoEgreso * 100) / 100,
               descripcion: `Pago de sueldo - ${nombreEmpleado} (${mesAnioStr})`,
               fecha: new Date(),

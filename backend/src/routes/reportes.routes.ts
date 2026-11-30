@@ -4,6 +4,7 @@ import { Router, Response, NextFunction, IRouter } from 'express';
 import { authMiddleware, AuthRequest } from '../middlewares/auth.middleware';
 import { authorizeRoles } from '../middlewares/role.middleware';
 import {
+  notificarMorosoWhatsapp,
   obtenerBalance,
   obtenerEstadoFinanciero,
   obtenerFlujoCaja,
@@ -143,6 +144,29 @@ reportesRouter.get(
       const data = await obtenerEstadoFinanciero({ anio, mes });
       res.json(data);
     } catch (err) {
+      next(err);
+    }
+  }
+);
+
+reportesRouter.post(
+  '/morosos/:idDepartamento/whatsapp',
+  authorizeRoles('Administrador'),
+  async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const idDepartamento = parseInt(req.params.idDepartamento, 10);
+      if (isNaN(idDepartamento) || idDepartamento <= 0) {
+        res.status(400).json({ error: 'Bad Request', message: 'ID de departamento inválido' });
+        return;
+      }
+
+      const data = await notificarMorosoWhatsapp(idDepartamento, req.user?.idUsuario);
+      res.json(data);
+    } catch (err: any) {
+      if (err?.statusCode) {
+        res.status(err.statusCode).json({ error: 'Error', message: err.message });
+        return;
+      }
       next(err);
     }
   }

@@ -2,8 +2,16 @@
 
 import { prisma } from '@edificio-xyz/database';
 import { fechaYMDLaPaz, obtenerListadoMorosos } from '../expensas';
+import { auditoriaService } from '../auditoria';
+import {
+  enmascararTelefono,
+  normalizarTelefono,
+  numeroPermitido,
+  whatsappService,
+} from '../whatsapp';
 import { calcularSaldoCaja } from '../../routes/caja.routes';
 import { calcularSaldoCuenta } from '../../routes/cuentas-bancarias.routes';
+import { construirMensajeMoraWhatsapp } from './morosos.puro';
 import {
   agregarMovimientos,
   agruparMesesConMovimientos,
@@ -206,7 +214,7 @@ export async function obtenerFlujoCaja(params: { desde?: string; hasta?: string 
       concepto: m.concepto,
     })),
     cuentas,
-    sinInformacion: caja.movimientosPeriodo.length === 0 && cuentas.length === 0,
+    sinInformacion: caja.movimientosPeriodo.length === 0,
   };
 }
 
@@ -306,10 +314,84 @@ export async function obtenerEstadoFinanciero(params: { anio?: number; mes?: num
     saldoTotalCuentas,
     deudaVencida: round2(morosos.totalDeudaGeneral),
     cantidadMorosos: morosos.totalMorosos,
+    totalDepartamentos: morosos.totalDepartamentos,
+    tasaMorosidad: morosos.tasaMorosidad,
     sinInformacion:
       resumen.sinInformacion &&
       morosos.totalMorosos === 0 &&
       cuentasDB.length === 0 &&
       saldoCaja === 0,
+  };
+}
+
+export async function notificarMorosoWhatsapp(
+  idDepartamento: number,
+  idUsuario?: number | null
+) {
+  const morosos = await obtenerListadoMorosos(new Date(), idDepartamento);
+  const moroso = morosos.data[0];
+  if (!moroso) {
+    throw Object.assign(new Error('El departamento no tiene deuda vencida'), {
+      statusCode: 404,
+    });
+  }
+
+  const tel = normalizarTelefono(moroso.propietario?.telefono);
+  if (!moroso.propietario || !tel) {
+    throw Object.assign(
+      new Error('El propietario no tiene un teléfono válido registrado'),
+      { statusCode: 422 }
+    );
+  }
+
+  if (!numeroPermitido(tel)) {
+    throw Object.assign(
+      new Error('El número de teléfono no está permitido en este entorno'),
+      { statusCode: 422 }
+    );
+  }
+
+  if (!whatsappService.estaConectado()) {
+    throw Object.assign(
+      new Error('WhatsApp no está conectado. Vincula el número desde el servidor.'),
+      { statusCode: 409 }
+    );
+  }
+
+  const nombrePropietario = `${moroso.propietario.nombres || ''} ${moroso.propietario.apellidos || ''}`.trim();
+  const { texto, total, periodos } = construirMensajeMoraWhatsapp({
+    nombrePropietario,
+    numeroDepartamento: String(moroso.numero),
+    detalleExpensas: moroso.detalleExpensas,
+  });
+
+  const telefonoEnmascarado = enmascararTelefono(tel);
+  const resultado = await whatsappService.enviarTexto(tel, texto);
+
+  await auditoriaService.registrarEvento({
+    accion: 'NOTIFICAR_MORA_WHATSAPP',
+    tablaAfectada: 'departamentos',
+    idRegistro: String(idDepartamento),
+    resultado: resultado.ok ? 'EXITO' : 'FALLO',
+    datosNuevos: {
+      total,
+      periodos,
+      telefono: telefonoEnmascarado,
+    },
+    idUsuario: idUsuario ?? null,
+  });
+
+  if (!resultado.ok) {
+    throw Object.assign(
+      new Error(resultado.error || 'No se pudo enviar el mensaje de WhatsApp'),
+      { statusCode: resultado.temporal ? 409 : 502 }
+    );
+  }
+
+  return {
+    ok: true,
+    total,
+    periodos,
+    telefono: telefonoEnmascarado,
   };
 }

@@ -1611,6 +1611,15 @@ expensasRouter.post(
   }
 );
 
+class ErrorNegocio extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+    Object.setPrototypeOf(this, ErrorNegocio.prototype);
+  }
+}
+
 // Helper para registrar el ingreso contable y su destino (banco / caja)
 async function registrarIngresoContableDePago(
   tx: Prisma.TransactionClient,
@@ -1641,11 +1650,14 @@ async function registrarIngresoContableDePago(
   if (!catExpensa) {
     catExpensa = await tx.categoriaMovimiento.findFirst();
   }
+  if (!catExpensa) {
+    throw new ErrorNegocio(422, 'No existe la categoría de ingreso requerida');
+  }
 
   const mov = await tx.movimiento.create({
     data: {
       tipo: 'Ingreso',
-      idCategoria: catExpensa ? catExpensa.idCategoria : 1,
+      idCategoria: catExpensa.idCategoria,
       monto: params.montoTotal,
       descripcion: params.concepto,
       fecha: params.fechaPago,
