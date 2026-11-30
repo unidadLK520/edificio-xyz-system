@@ -1,6 +1,6 @@
 // frontend/app/(admin)/expensas/page.tsx
 // HU04: Módulo de Gestión, Emisión Masiva, Recaudación de Expensas y Control de Morosidad
-// Reglas Edificio XYZ: La expensa cubre áreas comunes y se genera para todos los departamentos.
+// Reglas Edificio XYZ: La expensa cubre áreas comunes y se genera para todos los departamentos (ocupados o vacíos)
 
 'use client'
 
@@ -41,7 +41,9 @@ export default function ExpensasPage() {
   const [expensaParaEditar, setExpensaParaEditar] = useState<any>(null)
   const [expensaParaExtra, setExpensaParaExtra] = useState<any | null>(null)
 
-  const [moraTipoPenalidadInput, setMoraTipoPenalidadInput] = useState<'fijo' | 'porcentaje'>('fijo')
+  const [moraTipoPenalidadInput, setMoraTipoPenalidadInput] = useState<'fijo' | 'porcentaje'>(
+    'fijo'
+  )
   const [moraMontoFijoInput, setMoraMontoFijoInput] = useState<number | ''>(50)
   const [moraDiaVencimientoInput, setMoraDiaVencimientoInput] = useState<number | ''>(10)
   const [moraDiasGraciaInput, setMoraDiasGraciaInput] = useState<number | ''>(2)
@@ -84,14 +86,29 @@ export default function ExpensasPage() {
   const [modalError, setModalError] = useState<string | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
   const [, setIsLoading] = useState<boolean>(false)
-  const [personasList, setPersonasList] = useState<Array<{ idPersona: number; nombres: string; apellidos: string; ciNit?: string }>>([])
-  const [departamentosList, setDepartamentosList] = useState<Array<{ idDepartamento: number; numero: string; areaM2?: number; tipologia?: string }>>([])
-  const [tiposDepartamento, setTiposDepartamento] = useState<Array<{ idTipo: number; nombre: string; montoExpensa: number; areaM2: number | null; activo: boolean; departamentosAsignados?: number }>>([])
+  const [personasList, setPersonasList] = useState<
+    Array<{ idPersona: number; nombres: string; apellidos: string; ciNit?: string }>
+  >([])
+  const [departamentosList, setDepartamentosList] = useState<
+    Array<{ idDepartamento: number; numero: string; areaM2?: number; tipologia?: string }>
+  >([])
+  const [tiposDepartamento, setTiposDepartamento] = useState<
+    Array<{
+      idTipo: number
+      nombre: string
+      montoExpensa: number
+      areaM2: number | null
+      activo: boolean
+      departamentosAsignados?: number
+    }>
+  >([])
   const tiposDepartamentoRef = useRef(tiposDepartamento)
   tiposDepartamentoRef.current = tiposDepartamento
 
   // Filtros interactivos del Estado de Cuenta
-  const [selectedDeptoIdParaEstadoCuenta, setSelectedDeptoIdParaEstadoCuenta] = useState<number | null>(null)
+  const [selectedDeptoIdParaEstadoCuenta, setSelectedDeptoIdParaEstadoCuenta] = useState<
+    number | null
+  >(null)
   const [filtroECPeriodo, setFiltroECPeriodo] = useState<string>('')
   const [filtroECEstado, setFiltroECEstado] = useState<string>('Todos')
   const [filtroECDesde, setFiltroECDesde] = useState<string>('')
@@ -270,57 +287,12 @@ export default function ExpensasPage() {
       } catch (err: any) {
         setApiError(err?.message || 'Error de red al conectar con el servidor de expensas.')
         setExpensas([])
-        return
+      } finally {
+        setIsLoading(false)
       }
-      const json = await res.json()
-      if (json.data && Array.isArray(json.data)) {
-        const mapped: ExpensaItem[] = json.data.map((item: any) => {
-          const tipologiaDepto = item.departamento?.tipologia || item.departamento?.tipo?.nombre || 'General'
-          const tipoItem = tiposDepartamentoRef.current.find(t => t.nombre.toLowerCase() === tipologiaDepto.toLowerCase())
-          const baseDefault = tipoItem ? Number(tipoItem.montoExpensa) : 0
-          const montoBase = item.montoBase !== undefined && item.montoBase !== null && item.montoBase > 0 ? Number(item.montoBase) : baseDefault
-          const montoExtra = Number(item.montoExtras ?? item.montoExtra ?? 0)
-          const extraConcepto = item.extras && item.extras.length > 0 ? item.extras.map((x: any) => x.concepto).join(', ') : item.extraConcepto || (montoExtra > 0 ? 'Cargo Extra' : '')
-          const montoAgua = Number(item.montoAgua || 0)
-          const totalCalculado = Number(item.monto ?? montoBase + montoAgua + montoExtra)
-          const saldoCalc = item.estado === 'Pagado' ? 0 : Number(item.saldoPendiente ?? totalCalculado)
-          return {
-            idExpensa: item.idExpensa,
-            idDepartamento: item.idDepartamento,
-            periodo: fechaSolo(item.periodo),
-            monto: totalCalculado,
-            montoBase,
-            montoAgua,
-            montoExtra,
-            extraConcepto,
-            saldoPendiente: saldoCalc,
-            tasaInteresMora: Number(item.tasaInteresMora || 0),
-            fechaVencimiento: fechaSolo(item.fechaVencimiento),
-            estado: item.estado,
-            moraCalculada: Number(
-              item.moraCalculada ??
-                item.montoMora ??
-                (saldoCalc > totalCalculado ? saldoCalc - totalCalculado : 0)
-            ),
-            mesesMora: Number(item.mesesMora || (saldoCalc > totalCalculado ? 1 : 0)),
-            departamento: item.departamento ? { ...item.departamento, tipologia: tipologiaDepto } : undefined,
-            propietarioNombre: item.departamento?.propietario ? `${item.departamento.propietario.nombres || ''} ${item.departamento.propietario.apellidos || ''}`.trim() : item.propietarioNombre || '—',
-            inquilinoNombre: item.departamento?.inquilino ? `${item.departamento.inquilino.nombres || ''} ${item.departamento.inquilino.apellidos || ''}`.trim() : item.inquilinoNombre || '—',
-            pagadoPor: item.pagadoPor,
-            pagos: item.pagos || []
-          }
-        })
-        setExpensas(mapped)
-      } else {
-        setExpensas([])
-      }
-    } catch (err: any) {
-      setApiError(err?.message || 'Error de red al conectar con el servidor de expensas.')
-      setExpensas([])
-    } finally {
-      setIsLoading(false)
-    }
-  }, [filtroEstado])
+    },
+    [filtroEstado]
+  )
 
   const fetchMorosos = useCallback(async () => {
     try {
@@ -359,13 +331,27 @@ export default function ExpensasPage() {
     fetchReglasMora()
     fetchDepartamentos()
     fetchTiposDepartamento()
-  }, [fetchExpensas, fetchMorosos, fetchPersonas, fetchReglasMora, fetchDepartamentos, fetchTiposDepartamento])
+  }, [
+    fetchExpensas,
+    fetchMorosos,
+    fetchPersonas,
+    fetchReglasMora,
+    fetchDepartamentos,
+    fetchTiposDepartamento
+  ])
 
   // KPIs
-  const totalFacturado = useMemo(() => expensas.reduce((acc, curr) => acc + curr.monto, 0), [expensas])
-  const totalPendiente = useMemo(() => expensas.reduce((acc, curr) => acc + curr.saldoPendiente, 0), [expensas])
+  const totalFacturado = useMemo(
+    () => expensas.reduce((acc, curr) => acc + curr.monto, 0),
+    [expensas]
+  )
+  const totalPendiente = useMemo(
+    () => expensas.reduce((acc, curr) => acc + curr.saldoPendiente, 0),
+    [expensas]
+  )
   const totalCobrado = Math.max(0, totalFacturado - totalPendiente)
-  const tasaCumplimiento = totalFacturado > 0 ? Math.round((totalCobrado / totalFacturado) * 100) : 0
+  const tasaCumplimiento =
+    totalFacturado > 0 ? Math.round((totalCobrado / totalFacturado) * 100) : 0
 
   // Emisión Masiva de Expensas
   const handleEmisionMasiva = async (e: React.FormEvent) => {
@@ -374,16 +360,23 @@ export default function ExpensasPage() {
       showErrorToast('Debe seleccionar un período válido para la emisión.')
       return
     }
+
     setIsSubmittingEmision(true)
     setResultadoEmision(null)
     setEmisionError(null)
+
     try {
       const res = await apiFetch('/api/v1/expensas/generar-masivo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ periodo: nuevoPeriodo, fechaVencimiento: nuevaFechaVencimiento })
+        body: JSON.stringify({
+          periodo: nuevoPeriodo,
+          fechaVencimiento: nuevaFechaVencimiento
+        })
       })
+
       const json = await res.json().catch(() => ({}))
+
       if (res.ok) {
         setResultadoEmision({
           generadasCount: json.generadasCount ?? 0,
@@ -424,11 +417,13 @@ export default function ExpensasPage() {
   // Guardar Regla y Política Integral de Mora
   const handleGuardarReglaMora = async (e: React.FormEvent) => {
     e.preventDefault()
+
     const tasaNum = moraTipoPenalidadInput === 'porcentaje' ? Number(nuevaTasaMoraInput || 10) : 0
     const montoFijoNum = moraTipoPenalidadInput === 'fijo' ? Number(moraMontoFijoInput || 50) : 0
     const diaVencNum = Number(moraDiaVencimientoInput || 10)
     const diasGraciaNum = Number(moraDiasGraciaInput || 0)
     const diaGenNum = Number(moraDiaGeneracionInput || 1)
+
     setPoliticaMora({
       tipoPenalidad: moraTipoPenalidadInput,
       montoFijo: montoFijoNum,
@@ -437,8 +432,10 @@ export default function ExpensasPage() {
       diasGracia: diasGraciaNum,
       diaGeneracion: diaGenNum
     })
+
     setIsSubmittingMora(true)
     setMoraError(null)
+
     try {
       const res = await apiFetch('/api/v1/expensas/reglas-mora', {
         method: 'POST',
@@ -448,6 +445,7 @@ export default function ExpensasPage() {
           diasGracia: diasGraciaNum
         })
       })
+
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         const msg = data.message || data.error || 'Error al configurar regla de mora'
@@ -455,6 +453,7 @@ export default function ExpensasPage() {
         showErrorToast(msg)
         return
       }
+
       await fetchReglasMora()
       setIsMoraModalOpen(false)
       showToast('¡Política de mora e intereses guardada exitosamente!')
@@ -471,16 +470,20 @@ export default function ExpensasPage() {
   const handleRegistrarPagoSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!expensaAPagar) return
+
     if (!idPersonaPagadorInput) {
       showErrorToast('Debe seleccionar la persona pagadora.')
       return
     }
+
     if (montoPagoInput <= 0) {
       showErrorToast('El monto pagado debe ser mayor a cero.')
       return
     }
+
     setIsSubmittingPago(true)
     setModalError(null)
+
     try {
       const res = await apiFetch(`/api/v1/expensas/${expensaAPagar.idExpensa}/pagos`, {
         method: 'POST',
@@ -493,22 +496,28 @@ export default function ExpensasPage() {
           comprobanteUrl: comprobanteUrlInput.trim() || undefined
         })
       })
+
       const data = await res.json().catch(() => ({}))
+
       if (!res.ok) {
         const errorMsg = data.message || data.error || 'Error al registrar el pago'
         setModalError(errorMsg)
         showErrorToast(errorMsg)
         return
       }
+
       await fetchExpensas()
       setIsPagarModalOpen(false)
       const baseExpensa = expensaAPagar
       const pago = data.pago
       const exp = data.expensa
-      const pagadorPersona = personasList.find(p => p.idPersona === Number(idPersonaPagadorInput))
-      const pagadorNombre = pagadorPersona ? `${pagadorPersona.nombres} ${pagadorPersona.apellidos}`.trim() : undefined
+      const pagadorPersona = personasList.find((p) => p.idPersona === Number(idPersonaPagadorInput))
+      const pagadorNombre = pagadorPersona
+        ? `${pagadorPersona.nombres} ${pagadorPersona.apellidos}`.trim()
+        : undefined
       setExpensaAPagar(null)
       showToast(data.message || 'Pago registrado exitosamente')
+
       if (baseExpensa && (pago || exp)) {
         const montoVal = Number(exp?.monto ?? baseExpensa.monto ?? pago?.montoPagado ?? 0)
         const recibo: ExpensaItem = {
@@ -528,7 +537,11 @@ export default function ExpensasPage() {
           departamento: baseExpensa.departamento,
           propietarioNombre: baseExpensa.propietarioNombre,
           inquilinoNombre: baseExpensa.inquilinoNombre,
-          pagadoPor: pagadorNombre || baseExpensa.pagadoPor || baseExpensa.inquilinoNombre || baseExpensa.propietarioNombre,
+          pagadoPor:
+            pagadorNombre ||
+            baseExpensa.pagadoPor ||
+            baseExpensa.inquilinoNombre ||
+            baseExpensa.propietarioNombre,
           montoPagado: pago ? Number(pago.montoPagado) : Number(montoPagoInput),
           interesPagado: pago ? Number(pago.interesPagado || 0) : 0,
           metodoPago: pago?.metodoPago || metodoPagoInput,
@@ -549,48 +562,68 @@ export default function ExpensasPage() {
   }
 
   // Ver Estado de Cuenta con filtros opcionales
-  const handleVerEstadoCuenta = useCallback(async (idDepartamento: number, filtrosOverrides?: { periodo?: string; estado?: string; desde?: string; hasta?: string }) => {
-    setSelectedDeptoIdParaEstadoCuenta(idDepartamento)
-    setIsLoadingEC(true)
-    const pPeriodo = filtrosOverrides?.periodo !== undefined ? filtrosOverrides.periodo : filtroECPeriodo
-    const pEstado = filtrosOverrides?.estado !== undefined ? filtrosOverrides.estado : filtroECEstado
-    const pDesde = filtrosOverrides?.desde !== undefined ? filtrosOverrides.desde : filtroECDesde
-    const pHasta = filtrosOverrides?.hasta !== undefined ? filtrosOverrides.hasta : filtroECHasta
-    const qParams = new URLSearchParams()
-    if (pPeriodo && pPeriodo.trim() !== '') qParams.append('periodo', pPeriodo.trim())
-    if (pEstado && pEstado !== 'Todos') qParams.append('estado', pEstado)
-    if (pDesde && pDesde.trim() !== '') qParams.append('desde', pDesde.trim())
-    if (pHasta && pHasta.trim() !== '') qParams.append('hasta', pHasta.trim())
-    const qStr = qParams.toString() ? `?${qParams.toString()}` : ''
-    try {
-      const res = await apiFetch(`/api/v1/expensas/estado-cuenta/${idDepartamento}${qStr}`)
-      if (res.ok) {
-        const json = await res.json()
-        setEstadoCuentaData(json)
-        setIsEstadoCuentaModalOpen(true)
+  const handleVerEstadoCuenta = useCallback(
+    async (
+      idDepartamento: number,
+      filtrosOverrides?: { periodo?: string; estado?: string; desde?: string; hasta?: string }
+    ) => {
+      setSelectedDeptoIdParaEstadoCuenta(idDepartamento)
+      setIsLoadingEC(true)
+
+      const pPeriodo =
+        filtrosOverrides?.periodo !== undefined ? filtrosOverrides.periodo : filtroECPeriodo
+      const pEstado =
+        filtrosOverrides?.estado !== undefined ? filtrosOverrides.estado : filtroECEstado
+      const pDesde = filtrosOverrides?.desde !== undefined ? filtrosOverrides.desde : filtroECDesde
+      const pHasta = filtrosOverrides?.hasta !== undefined ? filtrosOverrides.hasta : filtroECHasta
+
+      const qParams = new URLSearchParams()
+      if (pPeriodo && pPeriodo.trim() !== '') qParams.append('periodo', pPeriodo.trim())
+      if (pEstado && pEstado !== 'Todos') qParams.append('estado', pEstado)
+      if (pDesde && pDesde.trim() !== '') qParams.append('desde', pDesde.trim())
+      if (pHasta && pHasta.trim() !== '') qParams.append('hasta', pHasta.trim())
+
+      const qStr = qParams.toString() ? `?${qParams.toString()}` : ''
+
+      try {
+        const res = await apiFetch(`/api/v1/expensas/estado-cuenta/${idDepartamento}${qStr}`)
+        if (res.ok) {
+          const json = await res.json()
+          setEstadoCuentaData(json)
+          setIsEstadoCuentaModalOpen(true)
+          setIsLoadingEC(false)
+          return
+        }
+        const err = await res.json().catch(() => ({}))
+        showErrorToast(err.message || 'Error al obtener el estado de cuenta del servidor')
+      } catch {
+        showErrorToast('Error de conexión al cargar el estado de cuenta')
+      } finally {
         setIsLoadingEC(false)
-        return
       }
-      const err = await res.json().catch(() => ({}))
-      showErrorToast(err.message || 'Error al obtener el estado de cuenta del servidor')
-    } catch {
-      showErrorToast('Error de conexión al cargar el estado de cuenta')
-    } finally {
-      setIsLoadingEC(false)
-    }
-  }, [filtroECPeriodo, filtroECEstado, filtroECDesde, filtroECHasta, showErrorToast])
+    },
+    [filtroECPeriodo, filtroECEstado, filtroECDesde, filtroECHasta, showErrorToast]
+  )
 
   const departamentosUnicosParaAnticipo = useMemo(() => {
     if (departamentosList.length > 0) {
-      return [...departamentosList].sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }))
+      return [...departamentosList].sort((a, b) =>
+        a.numero.localeCompare(b.numero, undefined, { numeric: true })
+      )
     }
     const map = new Map<number, { idDepartamento: number; numero: string; tipologia?: string }>()
-    expensas.forEach(e => {
+    expensas.forEach((e) => {
       if (e.departamento && !map.has(e.idDepartamento)) {
-        map.set(e.idDepartamento, { idDepartamento: e.idDepartamento, numero: e.departamento.numero, tipologia: e.departamento.tipologia })
+        map.set(e.idDepartamento, {
+          idDepartamento: e.idDepartamento,
+          numero: e.departamento.numero,
+          tipologia: e.departamento.tipologia
+        })
       }
     })
-    return Array.from(map.values()).sort((a, b) => a.numero.localeCompare(b.numero, undefined, { numeric: true }))
+    return Array.from(map.values()).sort((a, b) =>
+      a.numero.localeCompare(b.numero, undefined, { numeric: true })
+    )
   }, [departamentosList, expensas])
 
   const periodoExtracto = useMemo(() => {
@@ -606,14 +639,14 @@ export default function ExpensasPage() {
   const gastosTotalesEdificioPeriodo = useMemo(() => {
     if (!periodoExtracto) return 0
     return expensas
-      .filter(e => e.periodo && e.periodo.startsWith(periodoExtracto))
+      .filter((e) => e.periodo && e.periodo.startsWith(periodoExtracto))
       .reduce((acc, curr) => acc + (Number(curr.monto) || 0), 0)
   }, [expensas, periodoExtracto])
 
   // Filtrado y ordenamiento jerárquico de expensas
   const expensasFiltradas = useMemo(() => {
     return expensas
-      .filter(item => {
+      .filter((item) => {
         const searchLower = searchTerm.toLowerCase()
         const matchSearch =
           (item.departamento?.numero || '').toLowerCase().includes(searchLower) ||
@@ -636,18 +669,18 @@ export default function ExpensasPage() {
         if (pA !== pB) {
           return pB.localeCompare(pA)
         }
+
         const tA = (a.departamento?.tipologia || 'Tipo A').toUpperCase()
         const tB = (b.departamento?.tipologia || 'Tipo A').toUpperCase()
         if (tA !== tB) {
           return tA.localeCompare(tB)
         }
+
         const numA = a.departamento?.numero || String(a.idDepartamento || '')
         const numB = b.departamento?.numero || String(b.idDepartamento || '')
         return numA.localeCompare(numB, undefined, { numeric: true })
       })
   }, [expensas, searchTerm, filtroEstado, filtroPeriodo, filtroTipoDpto])
-
-  const isPrintable = !selectedReceipt && !selectedExtracto && !isExtractoGeneralOpen && !isEstadoCuentaModalOpen
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
@@ -693,12 +726,21 @@ export default function ExpensasPage() {
           tiposDepartamento={tiposDepartamento}
           periodosDisponibles={periodosDisponibles}
           onSelectExpensaParaMora={setSelectedExpensaParaMora}
-          onOpenQrSimulador={exp => { setExpensaParaQr(exp); setIsQrSimuladorOpen(true); }}
-          onOpenEditarExpensa={exp => { setExpensaParaEditar(exp); setIsEditarExpensaModalOpen(true); }}
-          onOpenExtraModal={exp => { setExpensaParaExtra(exp); setIsExtraModalOpen(true); }}
+          onOpenQrSimulador={(exp) => {
+            setExpensaParaQr(exp)
+            setIsQrSimuladorOpen(true)
+          }}
+          onOpenEditarExpensa={(exp) => {
+            setExpensaParaEditar(exp)
+            setIsEditarExpensaModalOpen(true)
+          }}
+          onOpenExtraModal={(exp) => {
+            setExpensaParaExtra(exp)
+            setIsExtraModalOpen(true)
+          }}
           onSelectExtracto={setSelectedExtracto}
           onSelectReceipt={setSelectedReceipt}
-          onOpenCobro={exp => {
+          onOpenCobro={(exp) => {
             setExpensaAPagar(exp)
             const montoSugerido = Number(exp.saldoPendiente > 0 ? exp.saldoPendiente : exp.monto)
             setMontoPagoInput(montoSugerido)
@@ -743,7 +785,10 @@ export default function ExpensasPage() {
       <GenerarMasivoModal
         isOpen={isEmitirModalOpen}
         onClose={() => setIsEmitirModalOpen(false)}
-        onOpenEmitirIndividual={() => { setIsEmitirModalOpen(false); setIsEmitirIndividualModalOpen(true); }}
+        onOpenEmitirIndividual={() => {
+          setIsEmitirModalOpen(false)
+          setIsEmitirIndividualModalOpen(true)
+        }}
         nuevoPeriodo={nuevoPeriodo}
         setNuevoPeriodo={setNuevoPeriodo}
         nuevaFechaVencimiento={nuevaFechaVencimiento}
@@ -802,7 +847,10 @@ export default function ExpensasPage() {
       <ExtractoGastosComunesModal
         selectedExtracto={selectedExtracto}
         isExtractoGeneralOpen={isExtractoGeneralOpen}
-        onClose={() => { setSelectedExtracto(null); setIsExtractoGeneralOpen(false); }}
+        onClose={() => {
+          setSelectedExtracto(null)
+          setIsExtractoGeneralOpen(false)
+        }}
         periodoExtracto={periodoExtracto}
         gastosTotalesEdificioPeriodo={gastosTotalesEdificioPeriodo}
         tiposDepartamento={tiposDepartamento}
@@ -837,16 +885,19 @@ export default function ExpensasPage() {
         onClose={() => setIsQrSimuladorOpen(false)}
         expensa={expensaParaQr}
         personasList={personasList}
-        onPaymentSuccess={resultado => {
+        onPaymentSuccess={(resultado) => {
           showToast('Pago registrado exitosamente')
           fetchExpensas()
           if (!expensaParaQr && !resultado) return
+
           const pago = resultado?.pago || (resultado?.idPago ? resultado : null)
           const exp = resultado?.expensa || null
           const pagadorNombre = resultado?.pagadoPor || resultado?.pagadorNombre
           const baseExpensa = expensaParaQr || {}
+
           const montoVal = Number(exp?.monto ?? baseExpensa?.monto ?? pago?.montoPagado)
           if (isNaN(montoVal) || montoVal <= 0) return
+
           const recibo: ExpensaItem = {
             ...baseExpensa,
             idExpensa: exp?.idExpensa ?? baseExpensa.idExpensa,
@@ -864,7 +915,11 @@ export default function ExpensasPage() {
             departamento: baseExpensa.departamento,
             propietarioNombre: baseExpensa.propietarioNombre,
             inquilinoNombre: baseExpensa.inquilinoNombre,
-            pagadoPor: pagadorNombre || baseExpensa.pagadoPor || baseExpensa.inquilinoNombre || baseExpensa.propietarioNombre,
+            pagadoPor:
+              pagadorNombre ||
+              baseExpensa.pagadoPor ||
+              baseExpensa.inquilinoNombre ||
+              baseExpensa.propietarioNombre,
             montoPagado: pago ? Number(pago.montoPagado) : undefined,
             interesPagado: pago ? Number(pago.interesPagado || 0) : undefined,
             metodoPago: pago?.metodoPago,
@@ -883,7 +938,10 @@ export default function ExpensasPage() {
         onClose={() => setIsAnticipoModalOpen(false)}
         departamentos={departamentosUnicosParaAnticipo}
         personasList={personasList}
-        onSuccess={msg => { showToast(msg); fetchExpensas() }}
+        onSuccess={(msg) => {
+          showToast(msg)
+          fetchExpensas()
+        }}
       />
 
       {/* Emisión Individual */}
@@ -905,7 +963,10 @@ export default function ExpensasPage() {
         isOpen={isEditarExpensaModalOpen}
         onClose={() => setIsEditarExpensaModalOpen(false)}
         expensa={expensaParaEditar}
-        onSuccess={() => { showToast('✅ Montos de expensa actualizados exitosamente'); fetchExpensas() }}
+        onSuccess={() => {
+          showToast('✅ Montos de expensa actualizados exitosamente')
+          fetchExpensas()
+        }}
       />
 
       <RegistrarExtraModal
@@ -920,7 +981,11 @@ export default function ExpensasPage() {
         isOpen={Boolean(selectedExpensaParaMora)}
         onClose={() => setSelectedExpensaParaMora(null)}
         expensa={selectedExpensaParaMora}
-        onOpenQr={exp => { setSelectedExpensaParaMora(null); setExpensaParaQr(exp); setIsQrSimuladorOpen(true); }}
+        onOpenQr={(exp) => {
+          setSelectedExpensaParaMora(null)
+          setExpensaParaQr(exp)
+          setIsQrSimuladorOpen(true)
+        }}
       />
     </div>
   )
