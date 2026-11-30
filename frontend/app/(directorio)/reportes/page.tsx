@@ -40,7 +40,7 @@ import {
   ChevronDown
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
-import { fechaSolo } from '@/lib/fecha'
+import { fechaSolo, formatearPeriodoMesAnio } from '@/lib/fecha'
 
 // ── Tipos e Interfaces ──────────────────────────────────────────────────────────
 
@@ -49,12 +49,61 @@ export type TabVisor = 'balance' | 'morosos' | 'flujo' | 'historial_dpto'
 export interface MesFinanciero {
   mes: string
   mesCorto: string
+  mesNumero: number
   anio: number
   claveMes: string // YYYY-MM
   ingresos: number
   egresos: number
   balance: number
-  tasaMorosidad: number
+}
+
+export interface BalanceCategoriaServer {
+  idCategoria: number
+  nombre: string
+  total: number
+}
+
+export interface BalanceResponseServer {
+  anio: number
+  mes?: number
+  ingresos: {
+    total: number
+    porCategoria: BalanceCategoriaServer[]
+  }
+  egresos: {
+    total: number
+    porCategoria: BalanceCategoriaServer[]
+  }
+  resultado: number
+  cantidadMovimientos: number
+  meses?: Array<{
+    mes: number
+    ingresos: number
+    egresos: number
+    resultado: number
+  }>
+  aniosDisponibles: number[]
+  sinInformacion: boolean
+}
+
+export interface FlujoCajaResponseServer {
+  saldoInicial: number
+  entradas: number
+  salidas: number
+  saldoFinal: number
+  movimientos: Array<{
+    idMovimientoCaja: number
+    fecha: string
+    tipo: string
+    monto: number
+    concepto: string
+  }>
+  cuentas: Array<{
+    idCuenta: number
+    nombre: string
+    saldo: number
+  }>
+  sinInformacion: boolean
 }
 
 export interface CategoriaGasto {
@@ -86,6 +135,7 @@ export interface MorosoItem {
   } | null
   totalDeuda: number
   expensasMoraCount: number
+  diasAtraso: number
   detalleExpensas: Array<{
     idExpensa: number
     periodo: string
@@ -94,51 +144,6 @@ export interface MorosoItem {
     saldoPendiente: number
     fechaVencimiento: string
   }>
-}
-
-export interface MovimientoOperativo {
-  idMovimiento: number
-  fecha: string
-  tipo: 'Ingreso' | 'Egreso'
-  monto: number
-  descripcion: string
-  tercero?: string | null
-  categoria?: {
-    idCategoria: number
-    nombre: string
-    tipo: string
-  } | null
-  nroFactura?: string | null
-  anulado?: boolean
-}
-
-export interface ExpensaResumen {
-  idExpensa: number
-  idDepartamento: number
-  periodo: string
-  monto: number
-  montoAgua?: number
-  montoExtras?: number
-  montoTotal?: number
-  saldoPendiente: number
-  estado: string
-  fechaVencimiento: string
-  vencida?: boolean
-  moraCalculada?: number
-  mesesMora?: number
-  totalAdeudado?: number
-}
-
-export interface CuentaBancariaItem {
-  idCuenta: number
-  banco: string
-  numeroCuenta: string
-  tipoCuenta?: string | null
-  saldoInicial?: number
-  saldoCalculado: number
-  saldoActual: number
-  totalDepositos?: number
-  totalRetiros?: number
 }
 
 export interface DepartamentoSimple {
@@ -209,53 +214,29 @@ const NOMBRES_MESES = [
   { mesNumero: '12', nombre: 'Diciembre', corto: 'Dic' },
 ]
 
-function extraerClaveMes(fechaStr?: string | Date | null): string | null {
-  if (!fechaStr) return null
-  const str = String(fechaStr).trim()
-  if (!str) return null
-  if (/^\d{4}-\d{2}$/.test(str)) {
-    return str
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-    return str.substring(0, 7)
-  }
-  const d = typeof fechaStr === 'string' ? new Date(fechaStr) : fechaStr
-  if (!(d instanceof Date) || isNaN(d.getTime())) return null
-  try {
-    const formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/La_Paz',
-      year: 'numeric',
-      month: '2-digit',
-    })
-    return formatter.format(d)
-  } catch {
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    return `${y}-${m}`
-  }
-}
-
 // ── Componente Principal ───────────────────────────────────────────────────────
 
 export default function ReportesPage() {
   const [activeTab, setActiveTab] = useState<TabVisor>('balance')
-  const [selectedYear, setSelectedYear] = useState<number>(() => {
-    return new Date().getFullYear() || 2026
-  })
+  const [selectedYear, setSelectedYear] = useState<number>(() => new Date().getFullYear())
+  const [aniosDisponibles, setAniosDisponibles] = useState<number[]>([])
   const [selectedPeriod, setSelectedPeriod] = useState<string>('HOY')
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false)
-  const [isNotificationSent, setIsNotificationSent] = useState<string | null>(null)
+  const [isNotificationSent, setIsNotificationSent] = useState<number | null>(null)
+  const [sendingWhatsappId, setSendingWhatsappId] = useState<number | null>(null)
+  const [whatsappFeedback, setWhatsappFeedback] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [lastSyncTime, setLastSyncTime] = useState<string>('')
   const [isRealData, setIsRealData] = useState<boolean>(false)
 
   // Datos financieros dinámicos provistos por la API del Backend
+  const [balanceAnual, setBalanceAnual] = useState<BalanceResponseServer | null>(null)
+  const [balanceMes, setBalanceMes] = useState<BalanceResponseServer | null>(null)
   const [morososList, setMorososList] = useState<MorosoItem[]>([])
-  const [movimientosList, setMovimientosList] = useState<MovimientoOperativo[]>([])
-  const [expensasList, setExpensasList] = useState<ExpensaResumen[]>([])
-  const [cuentasBancarias, setCuentasBancarias] = useState<CuentaBancariaItem[]>([])
+  const [totalDeudaMorosos, setTotalDeudaMorosos] = useState<number>(0)
+  const [tasaMorosidad, setTasaMorosidad] = useState<number>(0)
+  const [flujoCaja, setFlujoCaja] = useState<FlujoCajaResponseServer | null>(null)
   const [departamentos, setDepartamentos] = useState<DepartamentoSimple[]>([])
-  const [saldoCajaChica, setSaldoCajaChica] = useState<number>(0)
 
   // Filtros de tabla morosos
   const [searchMoroso, setSearchMoroso] = useState<string>('')
@@ -272,22 +253,21 @@ export default function ReportesPage() {
 
   // ── Carga Dinámica desde las APIs Reales del Backend ──────────────────────────
 
-  // Función auxiliar: recarga morosos con corte al fin del mes elegido
-  const cargarMorososConCorte = useCallback(async (claveMes: string) => {
-    // claveMes viene en formato YYYY-MM; calculamos el último día de ese mes
+  const rangoMesISO = useCallback((claveMes: string) => {
     const [anioStr, mesStr] = claveMes.split('-')
     const anio = parseInt(anioStr, 10)
     const mes = parseInt(mesStr, 10)
-    // Date con día 0 del mes siguiente = último día del mes actual
-    const ultimoDia = new Date(Date.UTC(anio, mes, 0)) // mes es 1-based, Date.UTC mes es 0-based
-    const fechaCorte = ultimoDia.toISOString().slice(0, 10) // YYYY-MM-DD
+    const ultimoDia = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
+    const desde = `${anioStr}-${mesStr}-01`
+    const hasta = `${anioStr}-${mesStr}-${String(ultimoDia).padStart(2, '0')}`
+    return { desde, hasta }
+  }, [])
 
-    const resMorosos = await apiFetch(`/api/v1/expensas/morosos?fechaCorte=${fechaCorte}`)
-    if (resMorosos.ok) {
-      const jsonMorosos = await resMorosos.json()
-      if (jsonMorosos.data && Array.isArray(jsonMorosos.data)) {
-        setMorososList(jsonMorosos.data)
-      }
+  const aplicarRespuestaMorosos = useCallback((jsonMorosos: any) => {
+    if (jsonMorosos && Array.isArray(jsonMorosos.data)) {
+      setMorososList(jsonMorosos.data)
+      setTotalDeudaMorosos(Number(jsonMorosos.totalDeudaGeneral) || 0)
+      setTasaMorosidad(Number(jsonMorosos.tasaMorosidad) || 0)
     }
   }, [])
 
@@ -296,39 +276,37 @@ export default function ReportesPage() {
     let sincronizadoExitoso = false
 
     try {
-      // 1. Cargar Lista Real de Morosos desde /api/v1/expensas/morosos
-      // Sin fechaCorte en la carga inicial → se actualizará cuando cambie selectedPeriod
-      const resMorosos = await apiFetch('/api/v1/expensas/morosos')
+      const [resBalance, resMorosos, resFlujo, resDptos] = await Promise.all([
+        apiFetch(`/api/v1/reportes/balance?anio=${selectedYear}`),
+        apiFetch('/api/v1/expensas/morosos'),
+        apiFetch('/api/v1/reportes/flujo-caja'),
+        apiFetch('/api/v1/departamentos?limit=100'),
+      ])
+
+      if (resBalance.ok) {
+        const jsonBalance: BalanceResponseServer = await resBalance.json()
+        setBalanceAnual(jsonBalance)
+        if (Array.isArray(jsonBalance.aniosDisponibles) && jsonBalance.aniosDisponibles.length > 0) {
+          setAniosDisponibles(jsonBalance.aniosDisponibles)
+          if (!jsonBalance.aniosDisponibles.includes(selectedYear)) {
+            setSelectedYear(jsonBalance.aniosDisponibles[0])
+          }
+        }
+        sincronizadoExitoso = true
+      }
+
       if (resMorosos.ok) {
         const jsonMorosos = await resMorosos.json()
-        if (jsonMorosos.data && Array.isArray(jsonMorosos.data)) {
-          setMorososList(jsonMorosos.data)
-          sincronizadoExitoso = true
-        }
+        aplicarRespuestaMorosos(jsonMorosos)
+        sincronizadoExitoso = true
       }
 
-      // 2. Cargar Movimientos Operativos Reales desde /api/v1/movimientos
-      const resMovs = await apiFetch('/api/v1/movimientos?limit=1000')
-      if (resMovs.ok) {
-        const jsonMovs = await resMovs.json()
-        if (jsonMovs.data && Array.isArray(jsonMovs.data)) {
-          setMovimientosList(jsonMovs.data)
-          sincronizadoExitoso = true
-        }
+      if (resFlujo.ok) {
+        const jsonFlujo: FlujoCajaResponseServer = await resFlujo.json()
+        setFlujoCaja(jsonFlujo)
+        sincronizadoExitoso = true
       }
 
-      // 3. Cargar Expensas Emitidas Reales para cálculo de morosidad
-      const resExp = await apiFetch('/api/v1/expensas?limit=1000')
-      if (resExp.ok) {
-        const jsonExp = await resExp.json()
-        if (jsonExp.data && Array.isArray(jsonExp.data)) {
-          setExpensasList(jsonExp.data)
-          sincronizadoExitoso = true
-        }
-      }
-
-      // 4. Cargar Departamentos para el Visor 8.6 desde /api/v1/departamentos
-      const resDptos = await apiFetch('/api/v1/departamentos?limit=100')
       if (resDptos.ok) {
         const jsonDptos = await resDptos.json()
         if (jsonDptos.data && Array.isArray(jsonDptos.data)) {
@@ -339,29 +317,6 @@ export default function ReportesPage() {
           sincronizadoExitoso = true
         }
       }
-
-      // 5. Cargar Saldo Real de Caja Chica desde /api/v1/caja/saldo
-      const resCaja = await apiFetch('/api/v1/caja/saldo')
-      if (resCaja.ok) {
-        const jsonCaja = await resCaja.json()
-        const disp =
-          jsonCaja.data?.saldoDisponibleActual ??
-          jsonCaja.data?.saldoFinal ??
-          jsonCaja.saldoDisponible ??
-          0
-        setSaldoCajaChica(Number(disp) || 0)
-        sincronizadoExitoso = true
-      }
-
-      // 6. Cargar Cuentas Bancarias Reales desde /api/v1/cuentas-bancarias
-      const resBancos = await apiFetch('/api/v1/cuentas-bancarias')
-      if (resBancos.ok) {
-        const jsonBancos = await resBancos.json()
-        if (jsonBancos.data && Array.isArray(jsonBancos.data)) {
-          setCuentasBancarias(jsonBancos.data)
-          sincronizadoExitoso = true
-        }
-      }
     } catch (err) {
       console.error('Error cargando reportes financieros:', err)
     } finally {
@@ -369,7 +324,7 @@ export default function ReportesPage() {
       setLastSyncTime(new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))
       setIsLoading(false)
     }
-  }, [selectedDptoId])
+  }, [selectedYear, selectedDptoId, aplicarRespuestaMorosos])
 
   useEffect(() => {
     cargarDatos()
@@ -387,7 +342,6 @@ export default function ReportesPage() {
         if (res.ok && isMounted) {
           const json = await res.json()
           if (json && Array.isArray(json.movimientos)) {
-            // Ordenar cronológicamente ascendente para calcular saldo progresivo acumulativo correcto
             const movsAsc = [...json.movimientos].sort(
               (a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime()
             )
@@ -432,132 +386,104 @@ export default function ReportesPage() {
     }
   }, [selectedDptoId])
 
-  // ── Cálculo Reactivo de Balance Mensual (12 Meses del Año) ────────────────────
+  // ── Balance Mensual (12 Meses del Año desde /api/v1/reportes/balance) ───────
 
-  const mesesData = useMemo<MesFinanciero[]>(() => {
-    return NOMBRES_MESES.map((info) => {
-      const claveMes = `${selectedYear}-${info.mesNumero}`
-
-      // Suma reactiva de ingresos del mes (excluyendo movimientos anulados)
-      const ingresosMes = movimientosList
-        .filter((m) => !m.anulado && m.tipo === 'Ingreso' && extraerClaveMes(m.fecha) === claveMes)
-        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
-
-      // Suma reactiva de egresos del mes (excluyendo movimientos anulados)
-      const egresosMes = movimientosList
-        .filter((m) => !m.anulado && m.tipo === 'Egreso' && extraerClaveMes(m.fecha) === claveMes)
-        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
-
-      // Tasa de morosidad real desde expensas del período
-      const expensasDelMes = expensasList.filter((e) => extraerClaveMes(e.periodo) === claveMes)
-      const totalExp = expensasDelMes.length
-      const enMora = expensasDelMes.filter(
-        (e) =>
-          e.estado === 'Moroso' ||
-          e.estado === 'Vencida' ||
-          (e.moraCalculada !== undefined && Number(e.moraCalculada) > 0) ||
-          (Number(e.saldoPendiente) > 0 && e.vencida)
-      ).length
-
-      const tasaMorosidad = totalExp > 0 ? Math.round((enMora / totalExp) * 1000) / 10 : 0
-
+  const mesesBalance = useMemo<MesFinanciero[]>(() => {
+    const mesesMap = new Map<number, { ingresos: number; egresos: number; resultado: number }>()
+    for (const m of balanceAnual?.meses || []) {
+      mesesMap.set(m.mes, m)
+    }
+    return NOMBRES_MESES.map((info, idx) => {
+      const mesNum = idx + 1
+      const srv = mesesMap.get(mesNum)
+      const ingresos = srv ? Number(srv.ingresos) || 0 : 0
+      const egresos = srv ? Number(srv.egresos) || 0 : 0
+      const balance = srv ? Number(srv.resultado) || 0 : 0
       return {
         mes: `${info.nombre} ${selectedYear}`,
         mesCorto: info.corto,
+        mesNumero: mesNum,
         anio: selectedYear,
-        claveMes,
-        ingresos: ingresosMes,
-        egresos: egresosMes,
-        balance: ingresosMes - egresosMes,
-        tasaMorosidad,
+        claveMes: `${selectedYear}-${info.mesNumero}`,
+        ingresos,
+        egresos,
+        balance,
       }
     })
-  }, [movimientosList, expensasList, selectedYear])
+  }, [balanceAnual, selectedYear])
 
-  // Clave YYYY-MM del período seleccionado actualmente (null si es HOY o no coincide)
-  const clavePeriodoSeleccionado = useMemo(() => {
+  const periodoSeleccionadoInfo = useMemo(() => {
     if (selectedPeriod === 'HOY') return null
-    const encontrado = mesesData.find((d) => d.mes === selectedPeriod)
-    return encontrado?.claveMes || null
-  }, [mesesData, selectedPeriod])
+    return mesesBalance.find((d) => d.mes === selectedPeriod) || null
+  }, [mesesBalance, selectedPeriod])
 
-  // Cuando el período cambia: si es HOY, trae morosos a la fecha; si es un mes, trae con fechaCorte
+  // Cuando el período cambia: recarga balance del mes, morosos con fechaCorte y flujo de caja del período
   useEffect(() => {
-    if (selectedPeriod === 'HOY') {
-      const fetchMorososHoy = async () => {
-        const resMorosos = await apiFetch('/api/v1/expensas/morosos')
-        if (resMorosos.ok) {
-          const jsonMorosos = await resMorosos.json()
-          if (jsonMorosos.data && Array.isArray(jsonMorosos.data)) {
-            setMorososList(jsonMorosos.data)
-          }
-        }
+    let isMounted = true
+    const actualizarPorPeriodo = async () => {
+      if (selectedPeriod === 'HOY') {
+        setBalanceMes(null)
+        const [resMorosos, resFlujo] = await Promise.all([
+          apiFetch('/api/v1/expensas/morosos'),
+          apiFetch('/api/v1/reportes/flujo-caja'),
+        ])
+        if (!isMounted) return
+        if (resMorosos.ok) aplicarRespuestaMorosos(await resMorosos.json())
+        if (resFlujo.ok) setFlujoCaja(await resFlujo.json())
+        return
       }
-      fetchMorososHoy()
-    } else if (clavePeriodoSeleccionado) {
-      cargarMorososConCorte(clavePeriodoSeleccionado)
-    }
-  }, [selectedPeriod, clavePeriodoSeleccionado, cargarMorososConCorte])
 
-  // Datos del período seleccionado
-  const currentPeriodData = useMemo<MesFinanciero>(() => {
+      if (!periodoSeleccionadoInfo) return
+      const { desde, hasta } = rangoMesISO(periodoSeleccionadoInfo.claveMes)
+      const [resBalanceMes, resMorosos, resFlujo] = await Promise.all([
+        apiFetch(`/api/v1/reportes/balance?anio=${selectedYear}&mes=${periodoSeleccionadoInfo.mesNumero}`),
+        apiFetch(`/api/v1/expensas/morosos?fechaCorte=${hasta}`),
+        apiFetch(`/api/v1/reportes/flujo-caja?desde=${desde}&hasta=${hasta}`),
+      ])
+      if (!isMounted) return
+      if (resBalanceMes.ok) setBalanceMes(await resBalanceMes.json())
+      if (resMorosos.ok) aplicarRespuestaMorosos(await resMorosos.json())
+      if (resFlujo.ok) setFlujoCaja(await resFlujo.json())
+    }
+
+    actualizarPorPeriodo()
+    return () => {
+      isMounted = false
+    }
+  }, [selectedPeriod, selectedYear, periodoSeleccionadoInfo, rangoMesISO, aplicarRespuestaMorosos])
+
+  const balanceActivo = selectedPeriod === 'HOY' ? balanceAnual : balanceMes
+
+  // Datos del período seleccionado (HOY = totales anuales de la gestión elegida)
+  const currentPeriodData = useMemo(() => {
     if (selectedPeriod === 'HOY') {
-      const totalIngresos = movimientosList
-        .filter((m) => !m.anulado && m.tipo === 'Ingreso')
-        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
-      const totalEgresos = movimientosList
-        .filter((m) => !m.anulado && m.tipo === 'Egreso')
-        .reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
       return {
-        mes: 'A la fecha de hoy (Total acumulado)',
-        mesCorto: 'Hoy',
-        anio: selectedYear,
-        claveMes: '',
-        ingresos: totalIngresos,
-        egresos: totalEgresos,
-        balance: totalIngresos - totalEgresos,
-        tasaMorosidad: 0,
+        mes: `Gestión ${selectedYear} (Total acumulado)`,
+        mesCorto: `Gestión ${selectedYear}`,
+        ingresos: Number(balanceAnual?.ingresos?.total) || 0,
+        egresos: Number(balanceAnual?.egresos?.total) || 0,
+        balance: Number(balanceAnual?.resultado) || 0,
       }
     }
 
-    return (
-      mesesData.find((d) => d.mes === selectedPeriod) ||
-      mesesData[mesesData.length - 1] || {
-        mes: selectedPeriod,
-        mesCorto: selectedPeriod.slice(0, 3),
-        anio: selectedYear,
-        claveMes: `${selectedYear}-01`,
-        ingresos: 0,
-        egresos: 0,
-        balance: 0,
-        tasaMorosidad: 0,
-      }
-    )
-  }, [mesesData, selectedPeriod, selectedYear, movimientosList])
+    return {
+      mes: periodoSeleccionadoInfo?.mes || selectedPeriod,
+      mesCorto: periodoSeleccionadoInfo?.mesCorto || selectedPeriod.slice(0, 3),
+      ingresos: Number(balanceMes?.ingresos?.total) || 0,
+      egresos: Number(balanceMes?.egresos?.total) || 0,
+      balance: Number(balanceMes?.resultado) || 0,
+    }
+  }, [selectedPeriod, selectedYear, balanceAnual, balanceMes, periodoSeleccionadoInfo])
 
-  // Totales anuales reactivos
-  const totalIngresosAnual = useMemo(() => mesesData.reduce((acc, curr) => acc + curr.ingresos, 0), [mesesData])
-  const totalEgresosAnual = useMemo(() => mesesData.reduce((acc, curr) => acc + curr.egresos, 0), [mesesData])
-  const superavitAnual = totalIngresosAnual - totalEgresosAnual
-  const fondoReservaAcumulado = Math.round(totalIngresosAnual * 0.05)
+  const totalIngresosAnual = Number(balanceAnual?.ingresos?.total) || 0
+  const totalEgresosAnual = Number(balanceAnual?.egresos?.total) || 0
+  const superavitAnual = Number(balanceAnual?.resultado) || 0
 
-  // ── Cálculo Reactivo de Categorías de Ingreso y Gasto del Período ─────────────
+  // ── Categorías de Ingreso y Gasto desde la respuesta de /reportes/balance ───
 
   const categoriasGasto = useMemo<CategoriaGasto[]>(() => {
-    const egresosPeriodo = movimientosList.filter(
-      (m) =>
-        !m.anulado &&
-        m.tipo === 'Egreso' &&
-        (clavePeriodoSeleccionado ? extraerClaveMes(m.fecha) === clavePeriodoSeleccionado : true)
-    )
-    const totalEgresos = egresosPeriodo.reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
-
-    const agrupado: Record<string, number> = {}
-    for (const m of egresosPeriodo) {
-      const nombre = m.categoria?.nombre || m.descripcion || 'Gastos Operativos Varios'
-      agrupado[nombre] = (agrupado[nombre] || 0) + (Number(m.monto) || 0)
-    }
-
+    const porCat = balanceActivo?.egresos?.porCategoria || []
+    const totalEgresos = Number(balanceActivo?.egresos?.total) || 0
     const estilos = [
       { color: 'bg-indigo-600', textClass: 'text-indigo-600' },
       { color: 'bg-blue-600', textClass: 'text-blue-600' },
@@ -568,70 +494,70 @@ export default function ReportesPage() {
       { color: 'bg-rose-600', textClass: 'text-rose-600' },
     ]
 
-    const entries = Object.entries(agrupado).sort((a, b) => b[1] - a[1])
-    return entries.map(([nombre, monto], idx) => {
+    return porCat.map((cat, idx) => {
       const estilo = estilos[idx % estilos.length]
+      const monto = Number(cat.total) || 0
       const porcentaje = totalEgresos > 0 ? Math.round((monto / totalEgresos) * 1000) / 10 : 0
       return {
-        nombre,
+        nombre: cat.nombre,
         monto,
         porcentaje,
         color: estilo.color,
         textClass: estilo.textClass,
       }
     })
-  }, [movimientosList, clavePeriodoSeleccionado])
+  }, [balanceActivo])
 
   const categoriasIngreso = useMemo<CategoriaIngreso[]>(() => {
-    const ingresosPeriodo = movimientosList.filter(
-      (m) =>
-        !m.anulado &&
-        m.tipo === 'Ingreso' &&
-        (clavePeriodoSeleccionado ? extraerClaveMes(m.fecha) === clavePeriodoSeleccionado : true)
-    )
-    const totalIngresos = ingresosPeriodo.reduce((acc, m) => acc + (Number(m.monto) || 0), 0)
-
-    const agrupado: Record<string, number> = {}
-    for (const m of ingresosPeriodo) {
-      const nombre = m.categoria?.nombre || m.descripcion || 'Ingresos por Expensas Comunes'
-      agrupado[nombre] = (agrupado[nombre] || 0) + (Number(m.monto) || 0)
-    }
-
+    const porCat = balanceActivo?.ingresos?.porCategoria || []
+    const totalIngresos = Number(balanceActivo?.ingresos?.total) || 0
     const colores = ['bg-emerald-600', 'bg-blue-600', 'bg-indigo-600', 'bg-purple-600', 'bg-teal-600', 'bg-amber-600']
-    const entries = Object.entries(agrupado).sort((a, b) => b[1] - a[1])
 
-    return entries.map(([nombre, monto], idx) => {
+    return porCat.map((cat, idx) => {
       const color = colores[idx % colores.length]
+      const monto = Number(cat.total) || 0
       const porcentaje = totalIngresos > 0 ? Math.round((monto / totalIngresos) * 1000) / 10 : 0
       return {
-        nombre,
+        nombre: cat.nombre,
         monto,
         porcentaje,
         color,
       }
     })
-  }, [movimientosList, clavePeriodoSeleccionado])
+  }, [balanceActivo])
 
-  // ── Saldos de Bancos y Liquidez ──────────────────────────────────────────────
+  // ── Saldos de Cuentas y Liquidez desde /reportes/flujo-caja ─────────────────
 
+  const cuentasFlujo = flujoCaja?.cuentas || []
   const saldoBancoTotal = useMemo(() => {
-    return cuentasBancarias.reduce(
-      (acc, c) => acc + (Number(c.saldoCalculado) || Number(c.saldoActual) || 0),
-      0
-    )
-  }, [cuentasBancarias])
-
+    return cuentasFlujo.reduce((acc, c) => acc + (Number(c.saldo) || 0), 0)
+  }, [cuentasFlujo])
+  const saldoCajaChica = Number(flujoCaja?.saldoFinal) || 0
   const liquidezTotal = saldoBancoTotal + saldoCajaChica
 
-  // ── Morosos Filtrados ────────────────────────────────────────────────────────
+  // ── Morosos Filtrados por diasAtraso ─────────────────────────────────────────
+
+  const contadoresMorosos = useMemo(() => {
+    let aviso = 0
+    let mora = 0
+    let critico = 0
+    for (const m of morososList) {
+      const d = Number(m.diasAtraso) || 0
+      if (d >= 1 && d <= 30) aviso++
+      else if (d >= 31 && d <= 90) mora++
+      else if (d > 90) critico++
+    }
+    return { aviso, mora, critico }
+  }, [morososList])
 
   const morososFiltrados = useMemo(() => {
     return morososList.filter((m) => {
+      const d = Number(m.diasAtraso) || 0
       const cumpleFiltroSeveridad =
         filtroSeveridad === 'TODOS' ||
-        (filtroSeveridad === 'AVISO' && m.expensasMoraCount === 1) ||
-        (filtroSeveridad === 'MORA' && m.expensasMoraCount === 2) ||
-        (filtroSeveridad === 'CRITICO' && m.expensasMoraCount >= 3)
+        (filtroSeveridad === 'AVISO' && d >= 1 && d <= 30) ||
+        (filtroSeveridad === 'MORA' && d >= 31 && d <= 90) ||
+        (filtroSeveridad === 'CRITICO' && d > 90)
 
       if (!cumpleFiltroSeveridad) return false
       if (!searchMoroso.trim()) return true
@@ -646,43 +572,54 @@ export default function ReportesPage() {
     })
   }, [morososList, searchMoroso, filtroSeveridad])
 
-  const totalDeudaMorosos = useMemo(() => {
-    return morososList.reduce((acc, m) => acc + (Number(m.totalDeuda) || 0), 0)
-  }, [morososList])
-
-  // ── Movimientos Filtrados para el Visor 8.3 ───────────────────────────────────
+  // ── Movimientos de Caja Filtrados para el Visor 8.3 ──────────────────────────
 
   const movimientosFiltrados = useMemo(() => {
-    return movimientosList.filter((mov) => {
+    return (flujoCaja?.movimientos || []).filter((mov) => {
       if (filtroTipoMov !== 'TODOS' && mov.tipo !== filtroTipoMov) return false
       if (!searchMovimiento.trim()) return true
 
       const s = searchMovimiento.toLowerCase()
-      return (
-        mov.descripcion.toLowerCase().includes(s) ||
-        (mov.tercero || '').toLowerCase().includes(s) ||
-        (mov.categoria?.nombre || '').toLowerCase().includes(s)
-      )
+      return mov.concepto.toLowerCase().includes(s)
     })
-  }, [movimientosList, filtroTipoMov, searchMovimiento])
+  }, [flujoCaja, filtroTipoMov, searchMovimiento])
 
   // Escala máxima del gráfico de barras mes a mes
   const maxValGrafico = useMemo(() => {
-    const vals = mesesData.map((m) => Math.max(m.ingresos, m.egresos))
+    const vals = mesesBalance.map((m) => Math.max(m.ingresos, m.egresos))
     return Math.max(1000, ...vals)
-  }, [mesesData])
+  }, [mesesBalance])
 
-  // Notificación por WhatsApp oficial a deudor
-  const handleNotificarWhatsApp = (m: MorosoItem) => {
-    const tel = m.propietario?.telefono?.replace(/\D/g, '') || ''
-    const numeroTel = tel.length === 8 ? `591${tel}` : tel
-    const nombre = m.propietario ? `${m.propietario.nombres} ${m.propietario.apellidos}` : 'Copropietario'
-    const texto = `Estimado(a) *${nombre}*,\n\nLe saludamos cordialmente de la Administración del *Condominio Edificio XYZ*.\n\nLe recordamos amablemente que la unidad *Dpto ${m.numero}* cuenta con un saldo pendiente de expensas por *Bs. ${m.totalDeuda.toLocaleString('es-BO', { minimumFractionDigits: 2 })}* (${m.expensasMoraCount} ${m.expensasMoraCount === 1 ? 'mes' : 'meses'} pendientes).\n\nPuede realizar el pago al instante mediante Código QR bancario o transferencia directa a la cuenta del edificio. Para mayor información o enviar su comprobante, quedamos a su entera disposición.\n\n¡Agradecemos mucho su gentil colaboración y compromiso con nuestro edificio!`
-
-    const url = `https://wa.me/${numeroTel}?text=${encodeURIComponent(texto)}`
-    window.open(url, '_blank')
-    setIsNotificationSent(m.numero)
-    setTimeout(() => setIsNotificationSent(null), 4000)
+  // Notificación oficial por WhatsApp desde el servidor
+  const enviarWhatsappMoroso = async (m: MorosoItem) => {
+    setSendingWhatsappId(m.idDepartamento)
+    setWhatsappFeedback(null)
+    try {
+      const res = await apiFetch(`/api/v1/reportes/morosos/${m.idDepartamento}/whatsapp`, {
+        method: 'POST',
+      })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setIsNotificationSent(m.idDepartamento)
+        setWhatsappFeedback({
+          tipo: 'exito',
+          texto: json.message || `Notificación enviada por WhatsApp a ${json.telefono || 'propietario'}.`,
+        })
+        setTimeout(() => setIsNotificationSent(null), 4000)
+      } else {
+        setWhatsappFeedback({
+          tipo: 'error',
+          texto: json.message || 'No se pudo enviar la notificación por WhatsApp.',
+        })
+      }
+    } catch {
+      setWhatsappFeedback({
+        tipo: 'error',
+        texto: 'Error de conexión al intentar enviar el mensaje de WhatsApp.',
+      })
+    } finally {
+      setSendingWhatsappId(null)
+    }
   }
 
   // Navegar a Historial de Departamento desde la lista de morosos
@@ -741,7 +678,7 @@ export default function ReportesPage() {
               }}
               className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 appearance-none pr-7 cursor-pointer shadow-xs"
             >
-              {[2024, 2025, 2026, 2027].map((y) => (
+              {(aniosDisponibles.length > 0 ? aniosDisponibles : [selectedYear]).map((y) => (
                 <option key={y} value={y}>
                   Gestión {y}
                 </option>
@@ -758,7 +695,7 @@ export default function ReportesPage() {
               className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 appearance-none pr-8 cursor-pointer shadow-xs"
             >
               <option value="HOY">📅 Hoy (Total acumulado a la fecha)</option>
-              {mesesData.map((d) => (
+              {mesesBalance.map((d) => (
                 <option key={d.mes} value={d.mes}>
                   Período: {d.mes}
                 </option>
@@ -837,7 +774,7 @@ export default function ReportesPage() {
               {currentPeriodData.balance >= 0 ? '+' : ''}Bs. {currentPeriodData.balance.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
             </div>
             <div className="flex items-center gap-1.5 mt-1 text-xs text-[#7d776f] dark:text-slate-400 font-medium">
-              <span>Fondo de reserva: Bs. {fondoReservaAcumulado.toLocaleString('es-BO')} (5%)</span>
+              <span>{currentPeriodData.balance >= 0 ? 'Superávit operativo del período' : 'Déficit operativo del período'}</span>
             </div>
           </div>
         </div>
@@ -858,7 +795,7 @@ export default function ReportesPage() {
             </div>
             <div className="flex items-center gap-1.5 mt-1 text-xs text-amber-700 dark:text-amber-400 font-semibold">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>{morososList.length} departamentos en mora ({currentPeriodData.tasaMorosidad}%)</span>
+              <span>{morososList.length} departamentos en mora ({tasaMorosidad}%)</span>
             </div>
           </div>
         </div>
@@ -975,32 +912,37 @@ export default function ReportesPage() {
       {/* ── VISOR 1: BALANCE MENSUAL Y ESTADO FINANCIERO (8.1, 8.2, 8.5) ────── */}
       {activeTab === 'balance' && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Gráfico Comparativo Mes a Mes */}
-            <div className="lg:col-span-2 bg-[#ede9e1] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-[#cec8bc] dark:border-slate-800 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-[#cec8bc] dark:border-slate-800 pb-3">
-                <div>
-                  <h2 className="text-base font-extrabold text-[#262422] dark:text-white flex items-center gap-2">
-                    <FileBarChart className="w-4 h-4 text-purple-700 dark:text-purple-400" />
-                    Comparativa Histórica Mensual: Ingresos vs. Egresos ({selectedYear})
-                  </h2>
-                  <p className="text-xs text-[#7d776f] dark:text-slate-400">
-                    Haz clic sobre cualquier mes para seleccionar y visualizar su auditoría detallada.
-                  </p>
-                </div>
-                <div className="hidden sm:flex items-center gap-4 text-xs font-bold">
-                  <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                    <span className="w-3 h-3 rounded-md bg-emerald-600 inline-block" /> Ingresos
+          {balanceActivo?.sinInformacion ? (
+            <div className="bg-[#ede9e1] dark:bg-slate-900 p-10 rounded-3xl border border-[#cec8bc] dark:border-slate-800 text-center text-sm font-semibold text-[#7d776f] dark:text-slate-400">
+              No hay información disponible para esta consulta
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Gráfico Comparativo Mes a Mes */}
+              <div className="lg:col-span-2 bg-[#ede9e1] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-[#cec8bc] dark:border-slate-800 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#cec8bc] dark:border-slate-800 pb-3">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#262422] dark:text-white flex items-center gap-2">
+                      <FileBarChart className="w-4 h-4 text-purple-700 dark:text-purple-400" />
+                      Comparativa Histórica Mensual: Ingresos vs. Egresos ({selectedYear})
+                    </h2>
+                    <p className="text-xs text-[#7d776f] dark:text-slate-400">
+                      Haz clic sobre cualquier mes para seleccionar y visualizar su auditoría detallada.
+                    </p>
                   </div>
-                  <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
-                    <span className="w-3 h-3 rounded-md bg-rose-600 inline-block" /> Egresos
+                  <div className="hidden sm:flex items-center gap-4 text-xs font-bold">
+                    <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                      <span className="w-3 h-3 rounded-md bg-emerald-600 inline-block" /> Ingresos
+                    </div>
+                    <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
+                      <span className="w-3 h-3 rounded-md bg-rose-600 inline-block" /> Egresos
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Lista interactiva de barras mes a mes */}
-              <div className="space-y-2.5 pt-1">
-                {mesesData.map((item) => {
+                {/* Lista interactiva de barras mes a mes */}
+                <div className="space-y-2.5 pt-1">
+                  {mesesBalance.map((item) => {
                   const ingresosPercent = Math.min((item.ingresos / maxValGrafico) * 100, 100)
                   const egresosPercent = Math.min((item.egresos / maxValGrafico) * 100, 100)
                   const isSelected = item.mes === selectedPeriod
@@ -1163,19 +1105,10 @@ export default function ReportesPage() {
                     ))
                   )}
                 </div>
-
-                <div className="p-3.5 rounded-2xl bg-purple-100/60 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/40 text-xs text-purple-900 dark:text-purple-300">
-                  <div className="font-bold flex items-center gap-1.5 mb-1">
-                    <ShieldCheck className="w-4 h-4" />
-                    Fondo de Reserva Blindado (5%)
-                  </div>
-                  <p className="text-[11px] leading-relaxed">
-                    De cada pago de expensa, el 5% es resguardado de forma inembargable en la cuenta de emergencia para contingencias mayores del ascensor o bombas.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
+          )}
         </div>
       )}
 
@@ -1221,7 +1154,7 @@ export default function ReportesPage() {
                       : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
                   }`}
                 >
-                  Aviso 30d
+                  Aviso (1-30d) ({contadoresMorosos.aviso})
                 </button>
                 <button
                   type="button"
@@ -1232,7 +1165,7 @@ export default function ReportesPage() {
                       : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
                   }`}
                 >
-                  Mora 60d
+                  Mora (31-90d) ({contadoresMorosos.mora})
                 </button>
                 <button
                   type="button"
@@ -1243,7 +1176,7 @@ export default function ReportesPage() {
                       : 'text-[#5c5750] dark:text-slate-300 hover:text-[#262422]'
                   }`}
                 >
-                  Crítico +90d
+                  Crítico (+90d) ({contadoresMorosos.critico})
                 </button>
               </div>
 
@@ -1260,6 +1193,25 @@ export default function ReportesPage() {
             </div>
           </div>
 
+          {whatsappFeedback && (
+            <div
+              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 ${
+                whatsappFeedback.tipo === 'exito'
+                  ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                  : 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+              }`}
+            >
+              <span>{whatsappFeedback.texto}</span>
+              <button
+                type="button"
+                onClick={() => setWhatsappFeedback(null)}
+                className="p-0.5 hover:opacity-70 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Tabla de Morosos */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -1267,7 +1219,7 @@ export default function ReportesPage() {
                 <tr className="border-b border-[#cec8bc] dark:border-slate-800 text-[#7d776f] dark:text-slate-400 font-bold uppercase tracking-wider">
                   <th className="pb-3 px-3">Unidad</th>
                   <th className="pb-3 px-3">Propietario / Contacto</th>
-                  <th className="pb-3 px-3">Meses de Retraso</th>
+                  <th className="pb-3 px-3">Atraso</th>
                   <th className="pb-3 px-3">Deuda Acumulada</th>
                   <th className="pb-3 px-3">Detalle de Meses</th>
                   <th className="pb-3 px-3 text-right">Acciones de Cobranza</th>
@@ -1286,7 +1238,9 @@ export default function ReportesPage() {
                       ? `${item.propietario.nombres} ${item.propietario.apellidos}`
                       : 'Propietario No Registrado'
                     const tel = item.propietario?.telefono || 'Sin teléfono'
-                    const isNotified = isNotificationSent === item.numero
+                    const isNotified = isNotificationSent === item.idDepartamento
+                    const isSending = sendingWhatsappId === item.idDepartamento
+                    const diasAtraso = Number(item.diasAtraso) || 0
 
                     return (
                       <tr key={item.idDepartamento} className="hover:bg-[#e4ded4]/60 dark:hover:bg-slate-800/40 transition-colors">
@@ -1310,16 +1264,19 @@ export default function ReportesPage() {
                         <td className="py-3 px-3">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                              item.expensasMoraCount >= 3
+                              diasAtraso > 90
                                 ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
-                                : item.expensasMoraCount === 2
+                                : diasAtraso >= 31
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
                                 : 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300'
                             }`}
                           >
                             <Clock className="w-3 h-3" />
-                            {item.expensasMoraCount} {item.expensasMoraCount === 1 ? 'mes' : 'meses'}
+                            {diasAtraso} días
                           </span>
+                          <div className="text-[10px] text-[#7d776f] dark:text-slate-400 mt-0.5 font-semibold">
+                            {item.expensasMoraCount} {item.expensasMoraCount === 1 ? 'expensa' : 'expensas'}
+                          </div>
                         </td>
                         <td className="py-3 px-3 font-mono font-black text-rose-700 dark:text-rose-400 text-sm">
                           Bs. {item.totalDeuda.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
@@ -1331,7 +1288,7 @@ export default function ReportesPage() {
                                 key={d.idExpensa}
                                 className="px-2 py-0.5 rounded-md bg-[#ded8cc] dark:bg-slate-800 text-[10px] font-mono text-[#5c5750] dark:text-slate-300"
                               >
-                                {d.periodo}
+                                {formatearPeriodoMesAnio(d.periodo)}
                               </span>
                             ))}
                           </div>
@@ -1348,15 +1305,16 @@ export default function ReportesPage() {
                             </button>
 
                             <button
-                              onClick={() => handleNotificarWhatsApp(item)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                              onClick={() => enviarWhatsappMoroso(item)}
+                              disabled={isSending}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-60 ${
                                 isNotified
                                   ? 'bg-emerald-600 text-white'
                                   : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300'
                               }`}
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>{isNotified ? '¡Enviado!' : 'WhatsApp'}</span>
+                              <span>{isSending ? 'Enviando...' : isNotified ? '¡Enviado!' : 'WhatsApp'}</span>
                             </button>
                           </div>
                         </td>
@@ -1378,7 +1336,7 @@ export default function ReportesPage() {
             <div className="bg-[#ede9e1] dark:bg-slate-900 p-5 rounded-2xl border border-[#cec8bc] dark:border-slate-800 shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#7d776f] dark:text-slate-400 uppercase">
-                  {cuentasBancarias.length > 0 ? cuentasBancarias[0].banco : 'Cuentas Bancarias'}
+                  {cuentasFlujo.length > 0 ? cuentasFlujo[0].nombre.split(' - ')[0] : 'Cuentas Bancarias'}
                 </span>
                 <div className="p-2 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400">
                   <Landmark className="w-4 h-4" />
@@ -1389,9 +1347,9 @@ export default function ReportesPage() {
                   Bs. {saldoBancoTotal.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-[#7d776f] dark:text-slate-400 mt-1 font-semibold truncate">
-                  {cuentasBancarias.length > 0
-                    ? `Cta: ${cuentasBancarias[0].numeroCuenta}${cuentasBancarias.length > 1 ? ` (+${cuentasBancarias.length - 1} más)` : ''}`
-                    : 'Sin cuentas bancarias registradas'}
+                  {cuentasFlujo.length > 0
+                    ? `${cuentasFlujo[0].nombre}${cuentasFlujo.length > 1 ? ` (+${cuentasFlujo.length - 1} más)` : ''}`
+                    : 'Sin cuentas registradas'}
                 </div>
               </div>
             </div>
@@ -1410,7 +1368,7 @@ export default function ReportesPage() {
                   Bs. {saldoCajaChica.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-[#7d776f] dark:text-slate-400 mt-1 font-semibold">
-                  Gastos menores, compras de limpieza y suministros
+                  Inicial: Bs. {(flujoCaja?.saldoInicial || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })} · Entradas: +{(flujoCaja?.entradas || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })} · Salidas: -{(flujoCaja?.salidas || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 })}
                 </div>
               </div>
             </div>
@@ -1429,22 +1387,22 @@ export default function ReportesPage() {
                   Bs. {liquidezTotal.toLocaleString('es-BO', { minimumFractionDigits: 2 })}
                 </div>
                 <div className="text-[11px] text-[#7d776f] dark:text-slate-400 mt-1 font-semibold">
-                  Fondos activos conciliados al 100%
+                  Saldo en cuentas + caja chica del período
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Tabla de Movimientos Financieros */}
+          {/* Tabla de Movimientos de Caja */}
           <div className="bg-[#ede9e1] dark:bg-slate-900 p-5 sm:p-6 rounded-3xl border border-[#cec8bc] dark:border-slate-800 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#cec8bc] dark:border-slate-800 pb-4">
               <div>
                 <h2 className="text-base font-extrabold text-[#262422] dark:text-white flex items-center gap-2">
                   <Wallet className="w-4 h-4 text-purple-700 dark:text-purple-400" />
-                  Registro de Movimientos Financieros Operativos
+                  Registro de Movimientos de Caja
                 </h2>
                 <p className="text-xs text-[#7d776f] dark:text-slate-400">
-                  Ingresos de recaudación y egresos hacia proveedores de servicios y mantenimiento.
+                  Entradas y salidas registradas en caja durante el período seleccionado.
                 </p>
               </div>
 
@@ -1489,7 +1447,7 @@ export default function ReportesPage() {
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#7d776f]" />
                   <input
                     type="text"
-                    placeholder="Buscar proveedor o concepto..."
+                    placeholder="Buscar concepto..."
                     value={searchMovimiento}
                     onChange={(e) => setSearchMovimiento(e.target.value)}
                     className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 text-xs rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-600 w-full sm:w-56"
@@ -1498,65 +1456,61 @@ export default function ReportesPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#cec8bc] dark:border-slate-800 text-[#7d776f] dark:text-slate-400 font-bold uppercase tracking-wider">
-                    <th className="pb-3 px-3">Fecha</th>
-                    <th className="pb-3 px-3">Tipo</th>
-                    <th className="pb-3 px-3">Concepto</th>
-                    <th className="pb-3 px-3">Categoría</th>
-                    <th className="pb-3 px-3">Tercero / Proveedor</th>
-                    <th className="pb-3 px-3 text-right">Monto (Bs.)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#cec8bc]/50 dark:divide-slate-800/60">
-                  {movimientosFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#7d776f] dark:text-slate-400 font-semibold">
-                        No se registraron movimientos en este período.
-                      </td>
+            {flujoCaja?.sinInformacion ? (
+              <div className="py-10 text-center text-sm font-semibold text-[#7d776f] dark:text-slate-400">
+                No hay información disponible para esta consulta
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#cec8bc] dark:border-slate-800 text-[#7d776f] dark:text-slate-400 font-bold uppercase tracking-wider">
+                      <th className="pb-3 px-3">Fecha</th>
+                      <th className="pb-3 px-3">Tipo</th>
+                      <th className="pb-3 px-3">Concepto</th>
+                      <th className="pb-3 px-3 text-right">Monto (Bs.)</th>
                     </tr>
-                  ) : (
-                    movimientosFiltrados.map((mov) => (
-                      <tr key={mov.idMovimiento} className="hover:bg-[#e4ded4]/60 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 px-3 font-mono text-[#5c5750] dark:text-slate-300">
-                          {fechaSolo(mov.fecha)}
-                        </td>
-                        <td className="py-3 px-3">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                              mov.tipo === 'Ingreso'
-                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
-                            }`}
-                          >
-                            {mov.tipo === 'Ingreso' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                            {mov.tipo}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-[#262422] dark:text-slate-200 max-w-xs truncate">
-                          {mov.descripcion}
-                        </td>
-                        <td className="py-3 px-3">
-                          <span className="px-2 py-0.5 rounded-md bg-[#ded8cc] dark:bg-slate-800 text-[10px] font-semibold text-[#5c5750] dark:text-slate-300">
-                            {mov.categoria?.nombre || 'General'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-[#5c5750] dark:text-slate-300">
-                          {mov.tercero || 'Edificio XYZ'}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono font-black text-sm">
-                          <span className={mov.tipo === 'Ingreso' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
-                            {mov.tipo === 'Ingreso' ? '+' : '-'}Bs. {Number(mov.monto).toLocaleString('es-BO', { minimumFractionDigits: 2 })}
-                          </span>
+                  </thead>
+                  <tbody className="divide-y divide-[#cec8bc]/50 dark:divide-slate-800/60">
+                    {movimientosFiltrados.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-8 text-center text-[#7d776f] dark:text-slate-400 font-semibold">
+                          No hay movimientos que coincidan con el filtro.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ) : (
+                      movimientosFiltrados.map((mov) => (
+                        <tr key={mov.idMovimientoCaja} className="hover:bg-[#e4ded4]/60 dark:hover:bg-slate-800/40 transition-colors">
+                          <td className="py-3 px-3 font-mono text-[#5c5750] dark:text-slate-300">
+                            {fechaSolo(mov.fecha)}
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                                mov.tipo === 'Ingreso'
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                  : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300'
+                              }`}
+                            >
+                              {mov.tipo === 'Ingreso' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                              {mov.tipo}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-[#262422] dark:text-slate-200 max-w-md truncate">
+                            {mov.concepto}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-black text-sm">
+                            <span className={mov.tipo === 'Ingreso' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}>
+                              {mov.tipo === 'Ingreso' ? '+' : '-'}Bs. {Number(mov.monto).toLocaleString('es-BO', { minimumFractionDigits: 2 })}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1733,7 +1687,7 @@ export default function ReportesPage() {
                               </div>
                               {m.periodo && (
                                 <span className="text-[10px] text-[#7d776f] dark:text-slate-400">
-                                  Período fiscal: {m.periodo}
+                                  Período fiscal: {formatearPeriodoMesAnio(m.periodo)}
                                 </span>
                               )}
                             </td>
@@ -1835,7 +1789,7 @@ export default function ReportesPage() {
                   className="bg-[#ded8cc] dark:bg-slate-800 border border-[#cec8bc] dark:border-slate-700 text-[#262422] dark:text-slate-100 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-600 cursor-pointer shadow-xs"
                 >
                   <option value="HOY">📅 Hoy (Total acumulado a la fecha)</option>
-                  {mesesData.map((d) => (
+                  {mesesBalance.map((d) => (
                     <option key={d.mes} value={d.mes}>
                       {d.mes}
                     </option>
@@ -1929,7 +1883,7 @@ export default function ReportesPage() {
                     Tasa Morosidad:
                   </span>
                   <span className="font-mono font-black text-purple-800 dark:text-purple-300 print:text-purple-900">
-                    {currentPeriodData.tasaMorosidad}%
+                    {tasaMorosidad}%
                   </span>
                 </div>
                 <div>
@@ -2149,10 +2103,10 @@ export default function ReportesPage() {
                   // Exportar a CSV con BOM UTF-8 para que Excel lo abra con tildes y caracteres correctos
                   const BOM = '\uFEFF'
                   const csvHeader = 'Período,Ingresos (Bs.),Egresos (Bs.),Resultado (Bs.),Tasa Morosidad\n'
-                  const csvRows = mesesData
+                  const csvRows = mesesBalance
                     .map(
                       (e) =>
-                        `"${e.mes}",${e.ingresos.toFixed(2)},${e.egresos.toFixed(2)},${e.balance.toFixed(2)},"${e.tasaMorosidad}%"`
+                        `"${e.mes}",${e.ingresos.toFixed(2)},${e.egresos.toFixed(2)},${e.balance.toFixed(2)},"${tasaMorosidad}%"`
                     )
                     .join('\n')
                   const csvContent =
