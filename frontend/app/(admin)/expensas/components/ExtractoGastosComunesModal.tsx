@@ -142,7 +142,7 @@ export const ExtractoGastosComunesModal: React.FC<ExtractoGastosComunesModalProp
                   selectedExtracto.moraCalculada ??
                   (saldoTotal > capitalLiquidado ? saldoTotal - capitalLiquidado : 0)
                 )
-                const esPagada = selectedExtracto.estado === 'Pagado' || saldoTotal <= 0
+                const esPagada = saldoTotal <= 0
                 const totalAPagar = saldoTotal > 0 ? saldoTotal : (capitalLiquidado + moraCalculada)
 
                 return (
@@ -184,7 +184,7 @@ export const ExtractoGastosComunesModal: React.FC<ExtractoGastosComunesModalProp
                 selectedExtracto.mesesMora ??
                 (moraCalculada > 0 ? 1 : 0)
               )
-              const esPagada = selectedExtracto.estado === 'Pagado' || saldoTotal <= 0
+              const esPagada = saldoTotal <= 0
               const estadoReal = esPagada ? 'Pagada' : selectedExtracto.estado
               const totalAPagar = saldoTotal > 0 ? saldoTotal : (capitalLiquidado + moraCalculada)
 
