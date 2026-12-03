@@ -181,6 +181,7 @@ model Expensa {
   pagos                 Pago[]
   aplicacionesAnticipos AplicacionAnticipo[]
   extras                ExpensaExtra[]
+  planCobro             PlanCobroExpensa?
 
   @@unique([idDepartamento, periodo])
   @@index([idDepartamento], map: "idx_expensas_departamento")
@@ -305,6 +306,7 @@ model CuentaBancaria {
   
   pagos        Pago[]
   movimientos  MovimientoBancario[]
+  planesCobro  PlanCobroExpensa[]
 
   @@map("cuentas_bancarias")
   @@schema("edificio")
@@ -592,5 +594,24 @@ model WhatsappSesion {
   actualizadoEn  DateTime @default(now()) @map("actualizado_en") @db.Timestamp(6)
 
   @@map("whatsapp_sesion")
+  @@schema("edificio")
+}
+
+model PlanCobroExpensa {
+  idPlan             Int       @id @default(autoincrement()) @map("id_plan")
+  idExpensa          Int       @unique @map("id_expensa")
+  modalidad          String    @db.VarChar(10) // TOTAL, CUOTAS
+  metodo             String    @db.VarChar(20) // QR, TRANSFERENCIA, EFECTIVO
+  numCuotas          Int?      @map("num_cuotas")
+  capitalPlan        Decimal?  @map("capital_plan") @db.Decimal(10, 2)
+  idCuenta           Int?      @map("id_cuenta")
+  idUsuarioRegistro  Int?      @map("id_usuario_registro")
+  fechaCreacion      DateTime  @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+  fechaActualizacion DateTime? @map("fecha_actualizacion") @db.Timestamp(6)
+
+  expensa Expensa         @relation(fields: [idExpensa], references: [idExpensa])
+  cuenta  CuentaBancaria? @relation(fields: [idCuenta], references: [idCuenta])
+
+  @@map("planes_cobro_expensa")
   @@schema("edificio")
 }
