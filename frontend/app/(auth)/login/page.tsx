@@ -109,6 +109,18 @@ export default function LoginPage() {
 
   // Cargar credencial guardada si existe
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const authError = params.get('error')
+    if (authError) {
+      if (authError === 'AccessDenied') {
+        setErrorMessage('Acceso denegado. Tu correo no está autorizado para ingresar con Google.')
+      } else if (authError === 'OAuthCallback' || authError === 'OAuthSignin') {
+        setErrorMessage('Error al autenticar con Google. Intenta nuevamente.')
+      } else {
+        setErrorMessage(authError)
+      }
+    }
+
     const savedEmail = localStorage.getItem('last_user_email')
     const savedRole = localStorage.getItem('last_user_role') as UserRole
     if (savedEmail) setEmail(savedEmail)
@@ -534,7 +546,11 @@ export default function LoginPage() {
   type="button"
   onClick={() => {
     if (!loginDisabled) {
-      signIn('google', { callbackUrl: '/departamentos' })
+      document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+      localStorage.removeItem('auth_token')
+      localStorage.removeItem('user_role')
+      localStorage.removeItem('user_profile')
+      signIn('google', { callbackUrl: '/' })
     }
   }}
   disabled={loginDisabled}
