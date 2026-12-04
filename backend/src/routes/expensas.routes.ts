@@ -105,6 +105,14 @@ const pagoSchema = z.object({
   idCuenta: z.number().int().positive().optional(),
   comprobanteUrl: z.string().max(2000000).refine((v) => v.length <= 500 || /^data:image\/(png|jpeg|webp);base64,/.test(v), 'El comprobante debe ser una imagen PNG, JPG o WebP').optional(),
   referenciaQr: z.string().trim().min(4).max(100).optional(),
+  fechaPago: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'fechaPago debe tener formato YYYY-MM-DD')
+    .refine((val) => {
+      const d = new Date(`${val}T00:00:00.000Z`);
+      return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === val;
+    }, 'fechaPago debe ser una fecha válida')
+    .optional(),
 });
 
 const aplicarAnticipoSchema = z.object({
@@ -1767,6 +1775,12 @@ expensasRouter.post(
         return;
       }
       const { montoPagado, interesPagado, metodoPago, esAnticipado, vigenteDesde, idCuenta, comprobanteUrl, referenciaQr, idExpensa, idDepartamento: idDeptoBody } = result.data;
+      // Fecha de pago opcional: se combina con la hora actual de La Paz (UTC-4 fijo, sin horario de verano)
+      let fechaPagoDate: Date | undefined;
+      if (result.data.fechaPago && result.data.fechaPago !== fechaYMDLaPaz(new Date())) {
+        const horaLaPaz = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/La_Paz', hourCycle: 'h23' });
+        fechaPagoDate = new Date(`${result.data.fechaPago}T${horaLaPaz}-04:00`);
+      }
       let vigenteDesdeDate: Date | null = null;
       if (esAnticipado) {
         const primerDiaMesActualStr = `${fechaYMDLaPaz(new Date()).slice(0, 7)}-01`;
@@ -1991,7 +2005,7 @@ expensasRouter.post(
               tipo: 'Ingreso',
               monto: montoTotal,
               concepto,
-              fecha: new Date(),
+              fecha: fechaPagoDate ?? new Date(),
               idUsuarioRegistro: req.user?.idUsuario || null,
               anulado: false,
             },
@@ -2002,6 +2016,7 @@ expensasRouter.post(
         const pagoCreado = await tx.pago.create({
           data: {
             idExpensa: expensaId,
+            fechaPago: fechaPagoDate,
             idDepartamento: expensa.idDepartamento,
             idPersonaPagador,
             montoPagado,
