@@ -1045,6 +1045,239 @@ expensasRouter.post(
   }
 );
 
+// ── GET /api/v1/expensas/:id/recibo ──────────────────────────────────────────
+// Recibo consolidado de una expensa con todos sus pagos reales y totales
+expensasRouter.get(
+  '/:id/recibo',
+  authorizeRoles('Administrador', 'Directorio'),
+  async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id) || id <= 0) {
+        res.status(400).json({ error: 'Bad Request', message: 'ID inválido' });
+        return;
+      }
+
+      const { fecha } = req.query;
+      let fechaReferencia = fechaYMDLaPaz(new Date());
+      if (fecha !== undefined) {
+        if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha.trim())) {
+          res.status(400).json({
+            error: 'Bad Request',
+            message: 'Parámetro fecha inválido. Formato esperado: YYYY-MM-DD',
+          });
+          return;
+        }
+        const d = new Date(fecha.trim());
+        if (isNaN(d.getTime())) {
+          res.status(400).json({ error: 'Bad Request', message: 'Fecha inválida' });
+          return;
+        }
+        fechaReferencia = fecha.trim();
+      }
+
+      const [expensa, pagosComprobante, reglaActiva] = await Promise.all([
+        prisma.expensa.findUnique({
+          where: { idExpensa: id },
+          include: {
+            departamento: {
+              include: {
+                propietario: {
+                  select: { idPersona: true, nombres: true, apellidos: true, ciNit: true },
+                },
+                tipo: true,
+              },
+            },
+            pagos: {
+              where: { anulado: false },
+              orderBy: { fechaPago: 'asc' },
+              include: {
+                pagador: {
+                  select: { idPersona: true, nombres: true, apellidos: true, ciNit: true },
+                },
+                usuarioRegistro: { select: { nombreUsuario: true } },
+                cuentaBancaria: { select: { banco: true, numeroCuenta: true } },
+              },
+              omit: { comprobanteUrl: true },
+            },
+            aplicacionesAnticipos: {
+              include: { pago: { omit: { comprobanteUrl: true } } },
+            },
+            extras: {
+              where: { anulado: false },
+              orderBy: { fechaRegistro: 'asc' },
+              select: { concepto: true, descripcion: true, monto: true },
+            },
+            planCobro: {
+              select: { modalidad: true, metodo: true, numCuotas: true, capitalPlan: true, idCuenta: true },
+            },
+          },
+        }),
+        prisma.pago.findMany({
+          where: { idExpensa: id, anulado: false, comprobanteUrl: { not: null } },
+          select: { idPago: true },
+        }),
+        prisma.reglaMora.findFirst({
+          where: { activa: true },
+          orderBy: { fechaCreacion: 'desc' },
+        }),
+      ]);
+
+      if (!expensa) {
+        res.status(404).json({ error: 'Not Found', message: 'Expensa no encontrada' });
+        return;
+      }
+
+      const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+      const capitalPendiente = calcularCapitalPendiente(expensa);
+      const anticipoAplicado = round2(
+        (expensa.aplicacionesAnticipos || [])
+          .filter((a: any) => !a.pago || !a.pago.anulado)
+          .reduce((acc: number, a: any) => acc + Number(a.monto || 0), 0)
+      );
+
+      let moraCalculada = 0;
+      let mesesMora = 0;
+      let totalAdeudado = capitalPendiente;
+
+      if (reglaActiva || Number(expensa.tasaInteresMora || 0) > 0) {
+        const resultadoMora = calcularMoraExpensa({
+          capitalPendiente,
+          fechaVencimiento: expensa.fechaVencimiento,
+          fechaReferencia,
+          regla: reglaActiva || {
+            tipoCalculo: 'PORCENTAJE',
+            tasaInteres: Number(expensa.tasaInteresMora || 0),
+          },
+          tasaInteresMora: Number(expensa.tasaInteresMora || 0),
+        });
+        moraCalculada = resultadoMora.moraAcumulada;
+        mesesMora = resultadoMora.mesesMora;
+        totalAdeudado = resultadoMora.totalAdeudado;
+      }
+
+      const pagosConComprobante = new Set(pagosComprobante.map((p) => p.idPago));
+
+      const pagos = expensa.pagos.map((p, idx) => {
+        const montoPagadoNum = round2(Number(p.montoPagado || 0));
+        const interesPagadoNum = round2(Number(p.interesPagado || 0));
+        return {
+          idPago: p.idPago,
+          orden: idx + 1,
+          fechaPago: p.fechaPago,
+          montoPagado: montoPagadoNum,
+          interesPagado: interesPagadoNum,
+          total: round2(montoPagadoNum + interesPagadoNum),
+          metodoPago: p.metodoPago ?? null,
+          referenciaQr: p.referenciaQr ?? null,
+          tieneComprobante: pagosConComprobante.has(p.idPago),
+          pagador: p.pagador
+            ? {
+                idPersona: p.pagador.idPersona,
+                nombreCompleto: `${p.pagador.nombres} ${p.pagador.apellidos}`.trim(),
+                ciNit: p.pagador.ciNit ?? null,
+              }
+            : null,
+          registradoPor: p.usuarioRegistro ? p.usuarioRegistro.nombreUsuario : null,
+          cuenta: p.cuentaBancaria
+            ? {
+                banco: p.cuentaBancaria.banco,
+                numeroCuenta: p.cuentaBancaria.numeroCuenta,
+              }
+            : null,
+        };
+      });
+
+      const capitalPagado = round2(expensa.pagos.reduce((acc, p) => acc + Number(p.montoPagado || 0), 0));
+      const moraPagada = round2(expensa.pagos.reduce((acc, p) => acc + Number(p.interesPagado || 0), 0));
+      const totalPagado = round2(capitalPagado + moraPagada);
+
+      const extras = (expensa.extras || []).map((x) => ({
+        concepto: x.concepto,
+        descripcion: x.descripcion ?? null,
+        monto: Number(x.monto),
+      }));
+      const montoExtras = round2(extras.reduce((acc, x) => acc + x.monto, 0));
+
+      const estadoCobro = capitalPendiente <= 0 ? 'Pagado' : 'Pendiente';
+      const numeroRecibo = 'REC-' + String(id).padStart(6, '0');
+
+      let planCobro: Record<string, unknown> | null = null;
+      if (expensa.planCobro) {
+        let montoCuota: number | null = null;
+        let montoUltimaCuota: number | null = null;
+        if (
+          expensa.planCobro.modalidad === 'CUOTAS' &&
+          expensa.planCobro.capitalPlan !== null &&
+          expensa.planCobro.numCuotas !== null
+        ) {
+          try {
+            const cuotas = calcularCuotasPlan(Number(expensa.planCobro.capitalPlan), expensa.planCobro.numCuotas);
+            montoCuota = cuotas.montoCuota;
+            montoUltimaCuota = cuotas.montoUltimaCuota;
+          } catch {
+            // datos del plan inválidos: se dejan los montos en null
+          }
+        }
+        planCobro = {
+          modalidad: expensa.planCobro.modalidad,
+          metodo: expensa.planCobro.metodo,
+          numCuotas: expensa.planCobro.numCuotas,
+          capitalPlan: expensa.planCobro.capitalPlan !== null ? Number(expensa.planCobro.capitalPlan) : null,
+          montoCuota,
+          montoUltimaCuota,
+          cuotasPagadas: expensa.pagos.length,
+        };
+      }
+
+      res.json({
+        numeroRecibo,
+        fechaReferencia,
+        expensa: {
+          idExpensa: expensa.idExpensa,
+          periodo: expensa.periodo.toISOString().slice(0, 10),
+          fechaVencimiento: expensa.fechaVencimiento.toISOString().slice(0, 10),
+          monto: Number(expensa.monto),
+          montoBase: expensa.montoBase !== null ? Number(expensa.montoBase) : null,
+          montoAgua: Number(expensa.montoAgua),
+          montoExtras,
+          extras,
+        },
+        departamento: {
+          idDepartamento: expensa.departamento.idDepartamento,
+          numero: expensa.departamento.numero,
+          piso: expensa.departamento.piso ?? null,
+          areaM2: expensa.departamento.areaM2 !== null ? Number(expensa.departamento.areaM2) : null,
+          tipo: expensa.departamento.tipo ? expensa.departamento.tipo.nombre : null,
+        },
+        propietario: expensa.departamento.propietario
+          ? {
+              idPersona: expensa.departamento.propietario.idPersona,
+              nombreCompleto: `${expensa.departamento.propietario.nombres} ${expensa.departamento.propietario.apellidos}`.trim(),
+              ciNit: expensa.departamento.propietario.ciNit ?? null,
+            }
+          : null,
+        pagos,
+        totales: {
+          capitalPagado,
+          moraPagada,
+          totalPagado,
+          anticipoAplicado,
+          capitalPendiente,
+          moraCalculada,
+          mesesMora,
+          totalAdeudado,
+        },
+        estadoCobro,
+        planCobro,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 // ── GET /api/v1/expensas/:id/mora ────────────────────────────────────────────
 // Consulta de cálculo y proyección analítica de mora en tiempo real para una expensa
 expensasRouter.get(
