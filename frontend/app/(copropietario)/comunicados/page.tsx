@@ -2,6 +2,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { useSession } from 'next-auth/react'
 import { BadgeCheck } from 'lucide-react'
 import { ComunicadoItem } from './types'
 import { useComunicados } from './useComunicados'
@@ -17,9 +18,10 @@ import { EditModal } from './modals/EditModal'
 import { DeleteModal } from './modals/DeleteModal'
 
 export default function ComunicadosAmigablesPage() {
-  const [activeTab, setActiveTab] = useState<'elaborar' | 'enviados' | 'cartelera'>('enviados')
+  const [activeTab, setActiveTab] = useState<'elaborar' | 'enviados' | 'cartelera'>('cartelera')
   const [successToast, setSuccessToast] = useState<string | null>(null)
-  const [userRole, setUserRole] = useState<string>('ADMINISTRADOR')
+  const [userRole, setUserRole] = useState<string>('COPROPIETARIO')
+  const { data: session } = useSession()
 
   const {
     comunicados,
@@ -68,19 +70,21 @@ export default function ComunicadosAmigablesPage() {
   }, [activeTab, fetchWhatsappEstado])
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('user_role')
-      if (saved) {
-        const r = saved.toUpperCase()
-        setUserRole(r)
-        if (r === 'COPROPIETARIO') {
-          setActiveTab('cartelera')
-        } else {
-          setActiveTab('enviados')
-        }
+    const sessionRole =
+      (session as any)?.backendUser?.rol || (session as any)?.user?.rol
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('user_role') : null
+    const resolved = sessionRole || saved
+
+    if (resolved) {
+      const r = String(resolved).toUpperCase()
+      setUserRole(r)
+      if (r === 'COPROPIETARIO') {
+        setActiveTab('cartelera')
+      } else {
+        setActiveTab('enviados')
       }
-    } catch { }
-  }, [])
+    }
+  }, [session])
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 font-sans">

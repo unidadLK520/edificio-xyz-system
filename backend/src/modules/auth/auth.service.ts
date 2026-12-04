@@ -307,125 +307,97 @@ export class AuthService {
     return this.repository.findById(idUsuario);
   }
 
-  async googleAuth(googleUser: { email: string; name: string; picture?: string }) {
-    // Buscar usuario por correo
+  async googleAuth(
+    googleUser: { email: string; name: string; picture?: string | null },
+    metadata?: LoginMetadata
+  ) {
+    // Buscar usuario registrado por correo
     const usuario = await this.repository.findByCorreo(googleUser.email);
 
-    if (usuario) {
-      // Usuario existe, verificar si está activo
-      if (!usuario.activo) {
-        return {
-          success: false,
-          message: 'El usuario no está habilitado',
-        };
-      }
+    if (!usuario) {
+      await this.auditoria.registrarLoginFallido(null, {
+        correo: googleUser.email,
+        motivo: 'Intento de login con Google de correo no registrado',
+        resultado: 'CREDENCIALES_INVALIDAS',
+        ip: metadata?.ip || '0.0.0.0',
+        userAgent: metadata?.userAgent || 'Google OAuth',
+      });
 
-      // Verificar si ya tiene sesión activa
-      const sesionActiva = await this.repository.findSesionActiva(usuario.idUsuario);
-      if (sesionActiva) {
-        // Always deactivate existing sessions for Google auth (allow re-login)
-        await this.repository.desactivarSesionesUsuario(usuario.idUsuario);
-      }
+      return {
+        success: false,
+        message: 'El correo no está registrado en el sistema. Contacte al administrador.',
+      };
+    }
 
-      // Crear nueva sesión
-      const nuevaSesion = await this.repository.crearSesion({ idUsuario: usuario.idUsuario });
+    // Verificar si el usuario está activo
+    if (!usuario.activo) {
+      await this.auditoria.registrarLoginFallido(usuario.idUsuario, {
+        correo: usuario.correo,
+        motivo: 'El usuario no está habilitado (inactivo)',
+        resultado: 'USUARIO_INACTIVO',
+        ip: metadata?.ip || '0.0.0.0',
+        userAgent: metadata?.userAgent || 'Google OAuth',
+      });
 
-      // Reiniciar intentos fallidos
-      await this.repository.resetIntentos(usuario.idUsuario, new Date());
+      return {
+        success: false,
+        message: 'El usuario no está habilitado',
+      };
+    }
 
-      // Generar JWT
-      const token = await new SignJWT({
+    // Desactivar sesiones previas para permitir re-login con Google
+    const sesionActiva = await this.repository.findSesionActiva(usuario.idUsuario);
+    if (sesionActiva) {
+      await this.repository.desactivarSesionesUsuario(usuario.idUsuario);
+    }
+
+    // Crear nueva sesión
+    const nuevaSesion = await this.repository.crearSesion({
+      idUsuario: usuario.idUsuario,
+      ip: metadata?.ip,
+      userAgent: metadata?.userAgent || 'Google OAuth',
+    });
+
+    // Reiniciar intentos fallidos y actualizar último acceso
+    const fechaActual = new Date();
+    await this.repository.resetIntentos(usuario.idUsuario, fechaActual);
+
+    // Generar JWT con el rol real del usuario
+    const token = await new SignJWT({
+      idUsuario: usuario.idUsuario,
+      nombreUsuario: usuario.nombreUsuario,
+      correo: usuario.correo,
+      rol: usuario.rol.nombre,
+      idRol: usuario.idRol,
+      sid: nuevaSesion.idSesion,
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('8h')
+      .sign(config.jwtSecret);
+
+    // Registrar actividad
+    sessionManager.recordActivity(token);
+
+    // Registrar auditoría
+    await this.auditoria.registrarLoginExitoso(usuario.idUsuario, {
+      correo: usuario.correo,
+      rol: usuario.rol.nombre,
+      ip: metadata?.ip || '0.0.0.0',
+      userAgent: metadata?.userAgent || 'Google OAuth',
+    });
+
+    return {
+      success: true,
+      token,
+      usuario: {
         idUsuario: usuario.idUsuario,
         nombreUsuario: usuario.nombreUsuario,
         correo: usuario.correo,
         rol: usuario.rol.nombre,
-        idRol: usuario.idRol,
-        sid: nuevaSesion.idSesion,
-      })
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuedAt()
-        .setExpirationTime('8h')
-        .sign(config.jwtSecret);
-
-      // Registrar actividad
-      sessionManager.recordActivity(token);
-
-      // Registrar auditoría
-      await this.auditoria.registrarLoginExitoso(usuario.idUsuario, {
-        correo: usuario.correo,
-        rol: usuario.rol.nombre,
-        ip: '0.0.0.0', // Google auth no tiene IP del cliente
-        userAgent: 'Google OAuth',
-      });
-
-      return {
-        success: true,
-        token,
-        usuario: {
-          idUsuario: usuario.idUsuario,
-          nombreUsuario: usuario.nombreUsuario,
-          correo: usuario.correo,
-          rol: usuario.rol.nombre,
-          ultimoAcceso: new Date(),
-        },
-      };
-    }
-
-    // Usuario no existe - crear automáticamente con rol por defecto (ADMINISTRADOR)
-    try {
-      const nombreUsuario = googleUser.name.split(' ')[0] || googleUser.email.split('@')[0];
-      const nuevoUsuario = await this.repository.crearUsuario({
-        nombreUsuario,
-        correo: googleUser.email,
-        rol: 'ADMINISTRADOR', // Rol por defecto para usuarios de Google
-      });
-
-      // Crear sesión para el nuevo usuario
-      const nuevaSesion = await this.repository.crearSesion({ idUsuario: nuevoUsuario.idUsuario });
-
-      // Generar JWT
-      const token = await new SignJWT({
-        idUsuario: nuevoUsuario.idUsuario,
-        nombreUsuario: nuevoUsuario.nombreUsuario,
-        correo: nuevoUsuario.correo,
-        rol: nuevoUsuario.rol.nombre,
-        idRol: nuevoUsuario.idRol,
-        sid: nuevaSesion.idSesion,
-      })
-        .setProtectedHeader({ alg: 'HS256' })
-        .setIssuedAt()
-        .setExpirationTime('8h')
-        .sign(config.jwtSecret);
-
-      // Registrar actividad
-      sessionManager.recordActivity(token);
-
-      // Registrar auditoría de creación y login
-      await this.auditoria.registrarLoginExitoso(nuevoUsuario.idUsuario, {
-        correo: nuevoUsuario.correo,
-        rol: nuevoUsuario.rol.nombre,
-        ip: '0.0.0.0',
-        userAgent: 'Google OAuth (nuevo usuario)',
-      });
-
-      return {
-        success: true,
-        token,
-        usuario: {
-          idUsuario: nuevoUsuario.idUsuario,
-          nombreUsuario: nuevoUsuario.nombreUsuario,
-          correo: nuevoUsuario.correo,
-          rol: nuevoUsuario.rol.nombre,
-          ultimoAcceso: new Date(),
-        },
-      };
-    } catch (error) {
-      console.error('Error creando usuario de Google:', error);
-      return {
-        success: false,
-        message: 'Error al crear usuario automáticamente',
-      };
-    }
+        ultimoAcceso: fechaActual,
+      },
+    };
   }
 }
 
