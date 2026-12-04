@@ -5,8 +5,20 @@ import { prisma } from '@edificio-xyz/database';
 
 export class AuthRepository {
   async findByCorreo(correo: string) {
-    return prisma.usuario.findUnique({
-      where: { correo },
+    const cleanCorreo = correo.trim();
+    const exact = await prisma.usuario.findUnique({
+      where: { correo: cleanCorreo },
+      include: { rol: true },
+    });
+    if (exact) return exact;
+
+    return prisma.usuario.findFirst({
+      where: {
+        correo: {
+          equals: cleanCorreo,
+          mode: 'insensitive',
+        },
+      },
       include: { rol: true },
     });
   }

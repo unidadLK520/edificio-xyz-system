@@ -8,6 +8,7 @@ import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { logoutClient } from '@/lib/client-auth'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
@@ -67,13 +68,20 @@ export default function CopropietarioLayout({ children }: { children: React.Reac
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [userRole, setUserRole] = useState<string>('COPROPIETARIO')
   const pathname = usePathname()
+  const { data: session } = useSession()
 
   React.useEffect(() => {
+    const sessionRole =
+      (session as any)?.backendUser?.rol || (session as any)?.user?.rol
+    if (sessionRole) {
+      setUserRole(String(sessionRole).toUpperCase())
+      return
+    }
     try {
       const saved = localStorage.getItem('user_role')
       if (saved) setUserRole(saved.toUpperCase())
     } catch {}
-  }, [])
+  }, [session])
 
   const roleUpper = userRole.toUpperCase()
 
