@@ -25,6 +25,7 @@ import {
   aplicarAnticiposFIFO,
   obtenerListadoMorosos,
 } from '../modules/expensas';
+import { calcularCuotasPlan } from '../modules/expensas/plan-cobro.puro';
 
 export const expensasRouter: IRouter = Router();
 expensasRouter.use(authMiddleware);
@@ -310,6 +311,7 @@ expensasRouter.get(
                 monto: true,
               },
             },
+            planCobro: { select: { modalidad: true, metodo: true, numCuotas: true, capitalPlan: true, idCuenta: true } },
             _count: { select: { pagos: true } },
           },
         }),
@@ -356,6 +358,30 @@ expensasRouter.get(
           totalAdeudado = resultadoMora.totalAdeudado;
         }
 
+        let planCobro: Record<string, unknown> | null = null;
+        if (e.planCobro) {
+          let montoCuota: number | null = null;
+          let montoUltimaCuota: number | null = null;
+          if (e.planCobro.modalidad === 'CUOTAS' && e.planCobro.capitalPlan !== null && e.planCobro.numCuotas !== null) {
+            try {
+              const cuotas = calcularCuotasPlan(Number(e.planCobro.capitalPlan), e.planCobro.numCuotas);
+              montoCuota = cuotas.montoCuota;
+              montoUltimaCuota = cuotas.montoUltimaCuota;
+            } catch {
+              // datos del plan inválidos: se dejan los montos en null
+            }
+          }
+          planCobro = {
+            modalidad: e.planCobro.modalidad,
+            metodo: e.planCobro.metodo,
+            numCuotas: e.planCobro.numCuotas,
+            capitalPlan: e.planCobro.capitalPlan !== null ? Number(e.planCobro.capitalPlan) : null,
+            montoCuota,
+            montoUltimaCuota,
+            idCuenta: e.planCobro.idCuenta,
+          };
+        }
+
         return {
           ...formateada,
           montoExtras,
@@ -366,6 +392,8 @@ expensasRouter.get(
           mesesMora,
           totalAdeudado,
           vencida: new Date(e.fechaVencimiento) < ahora && Number(e.saldoPendiente) > 0,
+          estadoCobro: capitalPendiente <= 0 ? 'Pagado' : 'Pendiente',
+          planCobro,
         };
       });
 
