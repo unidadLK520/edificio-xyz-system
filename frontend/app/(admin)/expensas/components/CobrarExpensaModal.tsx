@@ -220,6 +220,19 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
     const capitalPendiente = recibo?.totales.capitalPendiente ?? 0
     const moraCalculada = recibo?.totales.moraCalculada ?? 0
     const totalAdeudado = recibo?.totales.totalAdeudado ?? 0
+    const tienePagosOAnticipos = Boolean(
+      recibo && (recibo.pagos.length > 0 || recibo.anticipos.length > 0)
+    )
+    const esEditable = planResp?.editable !== false
+
+    const metodoLegible = (m: 'QR' | 'TRANSFERENCIA' | 'EFECTIVO') =>
+      m === 'TRANSFERENCIA' ? 'Transferencia bancaria' : m === 'QR' ? 'QR' : 'Efectivo'
+
+    const resumenPlan = (
+      mod: 'TOTAL' | 'CUOTAS',
+      met: 'QR' | 'TRANSFERENCIA' | 'EFECTIVO',
+      cuotas: number | null
+    ) => `${mod === 'TOTAL' ? 'Pago total' : `${cuotas ?? ''} cuotas`} · ${metodoLegible(met)}`
 
     // Validación inline para "Otro N°…"
     const cuotasElegidas = mostrarOtroCuotas ? Number(otroCuotasInput) : numCuotas
@@ -462,17 +475,30 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                 <>
                   {/* PASO 1 — Tipo de cobro */}
                   <div className="p-4 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-800/60 border border-[#cec8bc] dark:border-slate-700 space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c5750] dark:text-slate-300">
-                        Paso 1 — Tipo de cobro
-                      </span>
-                      {planResp?.editable === false && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-300 font-semibold">
-                          <Lock className="w-3 h-3" />
-                          Solo lectura
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c5750] dark:text-slate-300">
+                          Paso 1 — Tipo de cobro
                         </span>
+                        {!esEditable && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-300 font-semibold">
+                            <Lock className="w-3 h-3" />
+                            Solo lectura
+                          </span>
+                        )}
+                      </div>
+                      {esEditable && (
+                        <p className="text-[11px] text-[#7d776f] dark:text-slate-400">
+                          Puedes cambiar el tipo de cobro mientras haya saldo pendiente. Los pagos ya registrados no se modifican.
+                        </p>
                       )}
                     </div>
+
+                    {esEditable && tienePagosOAnticipos && (
+                      <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-[11px] text-blue-900 dark:text-blue-200">
+                        Ya hay pagos registrados. Si cambias el tipo de cobro, el nuevo plan se calculará solo sobre el saldo pendiente: Bs. {capitalPendiente.toFixed(2)}.
+                      </div>
+                    )}
 
                     {planResp?.configurado && planResp.plan && (
                       <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 text-[11px] space-y-0.5">
@@ -494,9 +520,9 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                       </div>
                     )}
 
-                    {planResp?.editable === false ? (
+                    {!esEditable ? (
                       <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                        {planResp.motivoNoEditable || 'La expensa ya tiene pagos registrados'}
+                        {planResp?.motivoNoEditable}
                       </p>
                     ) : (
                       <>
@@ -715,6 +741,23 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                             <p className="font-semibold text-amber-900 dark:text-amber-200">
                               ¿Seguro que quieres cambiar el tipo de cobro de esta expensa?
                             </p>
+                            {planResp?.plan && (
+                              <div className="text-[11px] text-amber-900 dark:text-amber-200 space-y-0.5">
+                                <div>
+                                  <span className="font-semibold">Actual:</span>{' '}
+                                  {resumenPlan(planResp.plan.modalidad, planResp.plan.metodo, planResp.plan.numCuotas)}
+                                </div>
+                                <div>
+                                  <span className="font-semibold">Nuevo:</span>{' '}
+                                  {resumenPlan(modalidad, metodo, modalidad === 'CUOTAS' ? cuotasElegidas : null)}
+                                </div>
+                              </div>
+                            )}
+                            {tienePagosOAnticipos && (
+                              <p className="text-[11px] text-amber-900 dark:text-amber-200">
+                                Ya hay pagos registrados. Si cambias el tipo de cobro, el nuevo plan se calculará solo sobre el saldo pendiente: Bs. {capitalPendiente.toFixed(2)}.
+                              </p>
+                            )}
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"

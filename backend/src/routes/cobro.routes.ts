@@ -477,7 +477,7 @@ function formatearRespuestaPlan(plan: any, editable: boolean) {
               }
             : null,
         editable,
-        motivoNoEditable: editable ? null : 'La expensa ya tiene pagos registrados',
+        motivoNoEditable: editable ? null : 'La expensa ya está pagada',
     };
 }
 
@@ -501,9 +501,6 @@ cobroRouter.get(
             });
             if (!expensa) throw new ErrorNegocio(404, 'Expensa no encontrada');
 
-            const tienePagos = expensa.pagos.length > 0;
-            const tieneAnticipos = expensa.aplicacionesAnticipos.some((a) => !a.pago || !a.pago.anulado);
-
             const plan = await prisma.planCobroExpensa.findUnique({
                 where: { idExpensa },
                 include: {
@@ -511,7 +508,7 @@ cobroRouter.get(
                 },
             });
 
-            const editable = !plan || (!tienePagos && !tieneAnticipos);
+            const editable = calcularCapitalPendiente(expensa) > 0;
             res.json(formatearRespuestaPlan(plan, editable));
         } catch (err) {
             responderError(err, res, next);
@@ -551,13 +548,6 @@ cobroRouter.put(
                 },
             });
             if (!expensa) throw new ErrorNegocio(404, 'Expensa no encontrada');
-
-            const tienePagos = expensa.pagos.length > 0;
-            const tieneAnticipos = expensa.aplicacionesAnticipos.some((a) => !a.pago || !a.pago.anulado);
-            const planExistente = await prisma.planCobroExpensa.findUnique({ where: { idExpensa }, select: { idPlan: true } });
-            if (planExistente && (tienePagos || tieneAnticipos)) {
-                throw new ErrorNegocio(409, 'La expensa ya tiene pagos registrados; no se puede cambiar el tipo de cobro');
-            }
 
             const capitalPendiente = calcularCapitalPendiente(expensa);
             if (capitalPendiente <= 0) {
