@@ -366,7 +366,9 @@ expensasRouter.get(
           totalAdeudado = resultadoMora.totalAdeudado;
         }
 
-        let planCobro: Record<string, unknown> | null = null;
+        let proximoCuotaNumero: number | null = null;
+      let proximoCapital = capitalPendiente;
+      let planCobro: Record<string, unknown> | null = null;
         if (e.planCobro) {
           let montoCuota: number | null = null;
           let montoUltimaCuota: number | null = null;
@@ -1101,7 +1103,14 @@ expensasRouter.get(
               omit: { comprobanteUrl: true },
             },
             aplicacionesAnticipos: {
-              include: { pago: { omit: { comprobanteUrl: true } } },
+              include: {
+                pago: {
+                  omit: { comprobanteUrl: true },
+                  include: {
+                    pagador: { select: { idPersona: true, nombres: true, apellidos: true, ciNit: true } },
+                  },
+                },
+              },
             },
             extras: {
               where: { anulado: false },
@@ -1192,6 +1201,23 @@ expensasRouter.get(
       const capitalPagado = round2(expensa.pagos.reduce((acc, p) => acc + Number(p.montoPagado || 0), 0));
       const moraPagada = round2(expensa.pagos.reduce((acc, p) => acc + Number(p.interesPagado || 0), 0));
       const totalPagado = round2(capitalPagado + moraPagada);
+      const anticipos = (expensa.aplicacionesAnticipos || [])
+        .filter((a) => !a.pago || !a.pago.anulado)
+        .map((a) => ({
+          idPago: a.pago ? a.pago.idPago : null,
+          monto: round2(Number(a.monto || 0)),
+          fechaPago: a.pago ? a.pago.fechaPago : null,
+          metodoPago: a.pago ? (a.pago.metodoPago ?? null) : null,
+          pagador:
+            a.pago && a.pago.pagador
+              ? {
+                  idPersona: a.pago.pagador.idPersona,
+                  nombreCompleto: `${a.pago.pagador.nombres} ${a.pago.pagador.apellidos}`.trim(),
+                  ciNit: a.pago.pagador.ciNit ?? null,
+                }
+              : null,
+        }));
+      const totalCobrado = round2(totalPagado + anticipoAplicado);
 
       const extras = (expensa.extras || []).map((x) => ({
         concepto: x.concepto,
@@ -1203,6 +1229,8 @@ expensasRouter.get(
       const estadoCobro = capitalPendiente <= 0 ? 'Pagado' : 'Pendiente';
       const numeroRecibo = 'REC-' + String(id).padStart(6, '0');
 
+      let proximoCuotaNumero: number | null = null;
+      let proximoCapital = capitalPendiente;
       let planCobro: Record<string, unknown> | null = null;
       if (expensa.planCobro) {
         let montoCuota: number | null = null;
@@ -1220,6 +1248,24 @@ expensasRouter.get(
             // datos del plan inválidos: se dejan los montos en null
           }
         }
+        let cuotasPagadas = expensa.pagos.length;
+        const nCuotas = expensa.planCobro.numCuotas;
+        if (
+          expensa.planCobro.modalidad === 'CUOTAS' &&
+          expensa.planCobro.capitalPlan !== null &&
+          nCuotas !== null &&
+          montoCuota !== null &&
+          montoCuota > 0
+        ) {
+          const pagadoDesdePlan = Math.max(0, round2(Number(expensa.planCobro.capitalPlan) - capitalPendiente));
+          cuotasPagadas =
+            capitalPendiente <= 0
+              ? nCuotas
+              : Math.min(nCuotas - 1, Math.floor((pagadoDesdePlan + 0.005) / montoCuota));
+          const siguiente = Math.min(nCuotas, cuotasPagadas + 1);
+          proximoCuotaNumero = siguiente;
+          proximoCapital = siguiente >= nCuotas ? capitalPendiente : Math.min(montoCuota, capitalPendiente);
+        }
         planCobro = {
           modalidad: expensa.planCobro.modalidad,
           metodo: expensa.planCobro.metodo,
@@ -1227,9 +1273,23 @@ expensasRouter.get(
           capitalPlan: expensa.planCobro.capitalPlan !== null ? Number(expensa.planCobro.capitalPlan) : null,
           montoCuota,
           montoUltimaCuota,
-          cuotasPagadas: expensa.pagos.length,
+          cuotasPagadas,
         };
       }
+
+      let moraAsociada = moraCalculada;
+      if (capitalPendiente > 0 && proximoCapital < capitalPendiente) {
+        moraAsociada = round2((moraCalculada * proximoCapital) / capitalPendiente);
+      }
+      const proximoPago =
+        capitalPendiente > 0
+          ? {
+              cuotaNumero: proximoCuotaNumero,
+              montoCapital: round2(proximoCapital),
+              moraAsociada: round2(moraAsociada),
+              total: round2(proximoCapital + moraAsociada),
+            }
+          : null;
 
       res.json({
         numeroRecibo,
@@ -1259,10 +1319,12 @@ expensasRouter.get(
             }
           : null,
         pagos,
+        anticipos,
         totales: {
           capitalPagado,
           moraPagada,
           totalPagado,
+          totalCobrado,
           anticipoAplicado,
           capitalPendiente,
           moraCalculada,
@@ -1271,6 +1333,7 @@ expensasRouter.get(
         },
         estadoCobro,
         planCobro,
+        proximoPago,
       });
     } catch (err) {
       next(err);

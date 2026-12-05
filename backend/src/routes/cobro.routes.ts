@@ -503,7 +503,6 @@ cobroRouter.get(
 
             const tienePagos = expensa.pagos.length > 0;
             const tieneAnticipos = expensa.aplicacionesAnticipos.some((a) => !a.pago || !a.pago.anulado);
-            const editable = !tienePagos && !tieneAnticipos;
 
             const plan = await prisma.planCobroExpensa.findUnique({
                 where: { idExpensa },
@@ -512,6 +511,7 @@ cobroRouter.get(
                 },
             });
 
+            const editable = !plan || (!tienePagos && !tieneAnticipos);
             res.json(formatearRespuestaPlan(plan, editable));
         } catch (err) {
             responderError(err, res, next);
@@ -554,7 +554,8 @@ cobroRouter.put(
 
             const tienePagos = expensa.pagos.length > 0;
             const tieneAnticipos = expensa.aplicacionesAnticipos.some((a) => !a.pago || !a.pago.anulado);
-            if (tienePagos || tieneAnticipos) {
+            const planExistente = await prisma.planCobroExpensa.findUnique({ where: { idExpensa }, select: { idPlan: true } });
+            if (planExistente && (tienePagos || tieneAnticipos)) {
                 throw new ErrorNegocio(409, 'La expensa ya tiene pagos registrados; no se puede cambiar el tipo de cobro');
             }
 
