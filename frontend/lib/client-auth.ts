@@ -8,14 +8,8 @@ import { signOut } from 'next-auth/react'
  */
 export async function logoutClient(): Promise<void> {
   try {
-    const authToken = document.cookie
-      .split('; ')
-      .find((row) => row.startsWith('auth_token='))
-      ?.split('=')[1]
-
     await fetch('/api/auth/logout', {
       method: 'POST',
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     })
   } catch {
     // Continuar con limpieza local

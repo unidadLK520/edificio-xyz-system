@@ -204,10 +204,6 @@ export default function LoginPage() {
 
       if (isSuccess) {
         if (typeof window !== 'undefined') {
-          // Guardar cookie accesible por el cliente/navegador
-          document.cookie = `auth_token=${token}; path=/; max-age=${60 * 60 * 8}; SameSite=Lax`
-
-          localStorage.setItem('auth_token', token)
           localStorage.setItem('user_role', actualRole)
           localStorage.setItem(
             'user_profile',
@@ -546,8 +542,6 @@ export default function LoginPage() {
   type="button"
   onClick={() => {
     if (!loginDisabled) {
-      document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
-      localStorage.removeItem('auth_token')
       localStorage.removeItem('user_role')
       localStorage.removeItem('user_profile')
       signIn('google', { callbackUrl: '/' })

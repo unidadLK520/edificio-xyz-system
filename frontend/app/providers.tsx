@@ -27,12 +27,9 @@ function BackendTokenHandler() {
         const rol = backendUser?.rol || session?.user?.rol;
 
         if (backendToken && rol && typeof window !== 'undefined') {
-          const currentToken = localStorage.getItem('auth_token');
           const currentRole = localStorage.getItem('user_role');
 
-          if (currentToken !== backendToken || currentRole !== rol) {
-            document.cookie = `auth_token=${backendToken}; path=/; max-age=28800; samesite=lax`;
-            localStorage.setItem('auth_token', backendToken);
+          if (currentRole !== rol) {
             localStorage.setItem('user_role', rol);
             localStorage.setItem(
               'user_profile',
