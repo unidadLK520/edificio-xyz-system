@@ -8,7 +8,7 @@ import {
   Calendar,
   Filter,
   TrendingUp,
-  QrCode,
+  Wallet,
   Edit2,
   PlusCircle,
   FileText,
@@ -29,7 +29,6 @@ interface ExpensasTableTabProps {
   tiposDepartamento: Array<{ idTipo: number; nombre: string; montoExpensa: number }>
   periodosDisponibles: string[]
   onSelectExpensaParaMora: (item: ExpensaItem) => void
-  onOpenQrSimulador: (item: ExpensaItem) => void
   onOpenEditarExpensa: (item: ExpensaItem) => void
   onOpenExtraModal: (item: ExpensaItem) => void
   onSelectExtracto: (item: ExpensaItem) => void
@@ -51,7 +50,6 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
   tiposDepartamento,
   periodosDisponibles,
   onSelectExpensaParaMora,
-  onOpenQrSimulador,
   onOpenEditarExpensa,
   onOpenExtraModal,
   onSelectExtracto,
@@ -315,12 +313,12 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                             </button>
 
                             <button
-                              onClick={() => onOpenQrSimulador(item)}
+                              onClick={() => onOpenCobro(item)}
                               className="px-1.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition-all cursor-pointer flex items-center gap-0.5 shadow-xs"
-                              title="Simulador de Cobro QR"
+                              title="Cobrar expensa: definir tipo de cobro y registrar pagos"
                             >
-                              <QrCode className="w-3.5 h-3.5" />
-                              <span className="text-[10px]">QR</span>
+                              <Wallet className="w-3.5 h-3.5" />
+                              <span className="text-[10px]">Cobrar expensas</span>
                             </button>
 
                             <button
@@ -347,27 +345,15 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                               <FileText className="w-3.5 h-3.5" />
                             </button>
 
-                            {item.estado === 'Pagado' ? (
-                              <button
-                                onClick={() => onSelectReceipt(item)}
-                                className="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 text-[11px] font-bold transition-all cursor-pointer"
-                                title="Ver Recibo Oficial de Caja"
-                              >
-                                Recibo
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => onOpenCobro(item)}
-                                className={`px-2 py-1 rounded-lg text-white text-[11px] font-bold cursor-pointer transition-colors ${
-                                  item.estado === 'Parcial'
-                                    ? 'bg-blue-700 hover:bg-blue-800'
-                                    : 'bg-emerald-700 hover:bg-emerald-800'
-                                }`}
-                                title={item.estado === 'Parcial' ? 'Abonar siguiente cuota' : 'Cobrar expensa'}
-                              >
-                                {item.estado === 'Parcial' ? 'Abonar Cuota' : 'Cobrar'}
-                              </button>
-                            )}
+                            <button
+                              onClick={() => onSelectReceipt(item)}
+                              className="px-2 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold cursor-pointer transition-colors"
+                              title="Ver recibo y detalle de pagos"
+                            >
+                              {(item.estadoCobro ?? (item.estado === 'Pagado' ? 'Pagado' : 'Pendiente')) === 'Pagado'
+                                ? 'Pagado'
+                                : 'Pendiente'}
+                            </button>
 
                             <button
                               onClick={() => onVerEstadoCuenta(item.idDepartamento)}
@@ -507,11 +493,12 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                         <TrendingUp className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => onOpenQrSimulador(item)}
+                        onClick={() => onOpenCobro(item)}
                         className="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 shadow-xs"
+                        title="Cobrar expensa: definir tipo de cobro y registrar pagos"
                       >
-                        <QrCode className="w-3.5 h-3.5" />
-                        <span>QR</span>
+                        <Wallet className="w-3.5 h-3.5" />
+                        <span>Cobrar expensas</span>
                       </button>
                       <button
                         onClick={() => onOpenExtraModal(item)}
@@ -527,25 +514,15 @@ export const ExpensasTableTab: React.FC<ExpensasTableTabProps> = React.memo(({
                         <FileText className="w-3.5 h-3.5" />
                         <span>Extracto</span>
                       </button>
-                      {item.estado === 'Pagado' ? (
-                        <button
-                          onClick={() => onSelectReceipt(item)}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 text-xs font-bold"
-                        >
-                          Recibo
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => onOpenCobro(item)}
-                          className={`px-2.5 py-1.5 rounded-lg text-white text-xs font-bold transition-colors ${
-                            item.estado === 'Parcial'
-                              ? 'bg-blue-700 hover:bg-blue-800'
-                              : 'bg-emerald-700 hover:bg-emerald-800'
-                          }`}
-                        >
-                          {item.estado === 'Parcial' ? 'Abonar Cuota' : 'Cobrar'}
-                        </button>
-                      )}
+                      <button
+                        onClick={() => onSelectReceipt(item)}
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-colors"
+                        title="Ver recibo y detalle de pagos"
+                      >
+                        {(item.estadoCobro ?? (item.estado === 'Pagado' ? 'Pagado' : 'Pendiente')) === 'Pagado'
+                          ? 'Pagado'
+                          : 'Pendiente'}
+                      </button>
                       <button
                         onClick={() => onVerEstadoCuenta(item.idDepartamento)}
                         className="p-1.5 rounded-lg text-[#5c5750] hover:text-[#262422] hover:bg-[#ded8cc] dark:hover:bg-slate-800"
