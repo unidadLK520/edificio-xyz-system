@@ -90,6 +90,8 @@ export async function middleware(request: NextRequest) {
     const redirectRes = NextResponse.redirect(targetUrl)
     if (tokenToSyncCookie) {
       redirectRes.cookies.set('auth_token', tokenToSyncCookie, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
         path: '/',
         maxAge: 60 * 60 * 8,
         sameSite: 'lax',
@@ -107,6 +109,8 @@ export async function middleware(request: NextRequest) {
     const redirectRes = NextResponse.redirect(targetUrl)
     if (tokenToSyncCookie) {
       redirectRes.cookies.set('auth_token', tokenToSyncCookie, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
         path: '/',
         maxAge: 60 * 60 * 8,
         sameSite: 'lax',
@@ -118,6 +122,8 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next()
   if (tokenToSyncCookie && request.cookies.get('auth_token')?.value !== tokenToSyncCookie) {
     response.cookies.set('auth_token', tokenToSyncCookie, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
       path: '/',
       maxAge: 60 * 60 * 8,
       sameSite: 'lax',
