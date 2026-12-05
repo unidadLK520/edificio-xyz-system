@@ -176,14 +176,18 @@ edificio-xyz-system/
 │   │   ├── modules/                 # Módulos de dominio de negocio
 │   │   │   ├── agua/                # Lecturas y tarifas de consumo de agua
 │   │   │   ├── auditoria/           # Trazabilidad de operaciones del sistema
-│   │   │   ├── auth/                # Login, sesiones y renovación de tokens
+│   │   │   ├── auth/                # Login, Google OAuth, sesiones y renovación de tokens
+│   │   │   ├── database-failover/   # Gestión de respaldo de base de datos
 │   │   │   ├── expensas/            # Lógica y cálculo de expensas
 │   │   │   ├── mailer/              # Servicio de envío de emails (Brevo/SMTP)
 │   │   │   ├── personas/            # Gestión de personas y residentes (HU02)
-│   │   │   └── usuarios/            # Administración de cuentas y roles de usuario
+│   │   │   ├── reportes/            # Generación y cálculo de reportes financieros
+│   │   │   ├── usuarios/            # Administración de cuentas y roles de usuario
+│   │   │   └── whatsapp/            # Integración y envío de notificaciones por WhatsApp
 │   │   └── routes/                  # Enrutadores REST (/api/v1)
 │   │       ├── agua.routes.ts
 │   │       ├── auditoria.routes.ts
+│   │       ├── auth.routes.ts
 │   │       ├── caja.routes.ts
 │   │       ├── cobro.routes.ts      # Pagos con QR, comprobantes y anulación
 │   │       ├── comunicados.routes.ts
@@ -191,10 +195,14 @@ edificio-xyz-system/
 │   │       ├── cuentas-bancarias.routes.ts
 │   │       ├── departamentos.routes.ts
 │   │       ├── expensas.routes.ts
+│   │       ├── health.routes.ts
+│   │       ├── movimientos-bancarios.routes.ts
 │   │       ├── movimientos.routes.ts
 │   │       ├── personal.routes.ts
+│   │       ├── reportes.routes.ts
 │   │       ├── tipos-departamento.routes.ts
-│   │       └── unidades.routes.ts
+│   │       ├── unidades.routes.ts
+│   │       └── whatsapp.routes.ts
 │   ├── tests/                       # Pruebas unitarias e integración con Jest/Supertest
 │   └── package.json
 │
@@ -217,15 +225,20 @@ edificio-xyz-system/
 │   │   ├── (directorio)/            # Portal del Directorio
 │   │   │   ├── auditoria/           # Registro de auditoría en tiempo real
 │   │   │   └── reportes/            # Balance y reportes ejecutivos
-│   │   ├── (auth)/login/            # Pantalla de inicio de sesión
-│   │   └── api/v1/[...path]/        # Proxy dinámico entre Next.js y el backend Express
+│   │   ├── (auth)/login/            # Pantalla de inicio de sesión (credenciales y Google)
+│   │   ├── api/
+│   │   │   ├── auth/                # Endpoints de autenticación (login, logout, me, [...nextauth])
+│   │   │   └── v1/[...path]/        # Proxy dinámico entre Next.js y el backend Express
+│   │   ├── providers.tsx            # Proveedores de sesión NextAuth y contexto global
+│   │   └── page.tsx                 # Redirección inicial según rol del usuario
 │   ├── components/                  # Modales y componentes interactivos
 │   │   ├── CobroQrSimuladorModal.tsx # Modal unificado de cobro QR y adjunto de comprobantes
 │   │   ├── departamentos/           # Componentes de gestión de unidades y pisos
 │   │   ├── expensas/                # Tablas y tarjetas de estados de expensas
 │   │   ├── residentes/              # Modales de persona, ficha y asignación de unidades
 │   │   └── usuarios/                # Tablas y modales de creación de usuarios
-│   ├── lib/                         # Cliente fetch (`apiFetch`), manejo de cookies y JWT
+│   ├── lib/                         # Utilidades (`api.ts`, `auth.ts`, `client-auth.ts`, `role-routes.ts`)
+│   ├── middleware.ts                # Protección de rutas por rol y cookie `httpOnly`
 │   └── package.json
 │
 ├── packages/
