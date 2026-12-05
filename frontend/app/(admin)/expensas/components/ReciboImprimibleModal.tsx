@@ -305,9 +305,11 @@ export const ReciboImprimibleModal: React.FC<ReciboImprimibleModalProps> = React
                   Pagos registrados
                 </div>
                 {recibo.pagos.length === 0 ? (
-                  <p className="text-slate-600 italic py-2">
-                    Esta expensa aún no tiene pagos registrados.
-                  </p>
+                  recibo.anticipos.length === 0 ? (
+                    <p className="text-slate-600 italic py-2">
+                      Esta expensa aún no tiene pagos registrados.
+                    </p>
+                  ) : null
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-[11px] border-collapse">
@@ -365,6 +367,50 @@ export const ReciboImprimibleModal: React.FC<ReciboImprimibleModalProps> = React
                 )}
               </div>
 
+              {/* 4b. Anticipos aplicados */}
+              {recibo.anticipos.length > 0 && (
+                <div className="border border-slate-300 rounded-xl p-3.5 space-y-2 text-xs text-black">
+                  <div className="text-[10px] font-bold text-slate-600 uppercase">
+                    Anticipos aplicados
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-300 text-left text-slate-700">
+                          <th className="py-1.5 pr-2">Fecha</th>
+                          <th className="py-1.5 pr-2">Método</th>
+                          <th className="py-1.5 pr-2">Pagado por</th>
+                          <th className="py-1.5 text-right">Monto aplicado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recibo.anticipos.map((a, idx) => (
+                          <tr
+                            key={`ant-${a.idPago ?? 'na'}-${idx}`}
+                            className="border-b border-slate-200 last:border-b-0"
+                          >
+                            <td className="py-1.5 pr-2 font-mono whitespace-nowrap">
+                              {a.fechaPago ? fechaBolivia(a.fechaPago) : '—'}
+                            </td>
+                            <td className="py-1.5 pr-2">
+                              {a.metodoPago || '—'}
+                            </td>
+                            <td className="py-1.5 pr-2">
+                              {a.pagador
+                                ? a.pagador.nombreCompleto
+                                : 'Sin registrar'}
+                            </td>
+                            <td className="py-1.5 text-right font-mono font-bold whitespace-nowrap">
+                              Bs. {a.monto.toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               {/* 5. Plan de cobro */}
               {recibo.planCobro && (
                 <div className="bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-black flex flex-wrap justify-between gap-2">
@@ -404,7 +450,7 @@ export const ReciboImprimibleModal: React.FC<ReciboImprimibleModalProps> = React
                 <div className="flex justify-between py-1.5 text-sm font-black border-t-2 border-slate-900">
                   <span>TOTAL PAGADO</span>
                   <span className="font-mono">
-                    Bs. {recibo.totales.totalPagado.toFixed(2)}
+                    Bs. {recibo.totales.totalCobrado.toFixed(2)}
                   </span>
                 </div>
 

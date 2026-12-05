@@ -300,23 +300,16 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
       ejecutarGuardarPlan()
     }
 
-    // Cálculo de monto para Paso 2 desde datos del backend
+    // Datos del próximo pago desde el backend
     const planGuardado = planResp?.configurado ? planResp.plan : null
-    let montoPaso2 = capitalPendiente
-    let etiquetaCuotaPaso2: string | null = null
-    if (planGuardado && planGuardado.modalidad === 'CUOTAS' && planGuardado.numCuotas) {
-      const cuotasPagadas = recibo?.planCobro?.cuotasPagadas ?? 0
-      const siguiente = cuotasPagadas + 1
-      const numCuotasPlan = planGuardado.numCuotas
-      etiquetaCuotaPaso2 = `Cuota ${siguiente} de ${numCuotasPlan}`
-      if (siguiente >= numCuotasPlan) {
-        montoPaso2 = capitalPendiente
-      } else {
-        const montoCuotaBackend = planGuardado.montoCuota ?? capitalPendiente
-        montoPaso2 = Math.min(montoCuotaBackend, capitalPendiente)
-      }
-    }
-    const totalACobrarPaso2 = Math.round((montoPaso2 + moraCalculada) * 100) / 100
+    const proximoPago = recibo?.proximoPago ?? null
+    const etiquetaCuotaPaso2 =
+      proximoPago &&
+      proximoPago.cuotaNumero !== null &&
+      planGuardado?.modalidad === 'CUOTAS' &&
+      planGuardado.numCuotas
+        ? `Cuota ${proximoPago.cuotaNumero} de ${planGuardado.numCuotas}`
+        : null
 
     const nroTrim = nroComprobante.trim()
     const comprobanteValido = nroTrim.length === 0 || (nroTrim.length >= 4 && nroTrim.length <= 100)
@@ -331,7 +324,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
 
     const handleRegistrarPago = async (e: React.FormEvent) => {
       e.preventDefault()
-      if (!planGuardado || motivoDeshabilitadoPago) return
+      if (!planGuardado || !proximoPago || motivoDeshabilitadoPago) return
 
       setRegistrandoPago(true)
       setErrorPago(null)
@@ -347,8 +340,8 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
           fechaPago: string
         } = {
           idPersonaPagador: Number(idPersonaSeleccionada),
-          montoPagado: montoPaso2,
-          interesPagado: moraCalculada,
+          montoPagado: proximoPago.montoCapital,
+          interesPagado: proximoPago.moraAsociada,
           metodoPago: planGuardado.metodo === 'EFECTIVO' ? 'Efectivo' : 'Transferencia',
           fechaPago,
         }
@@ -617,6 +610,9 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                                 <div className="text-[11px] text-[#7d776f] dark:text-slate-400">
                                   El monto definitivo lo calcula el sistema al guardar
                                 </div>
+                                <div className="text-[11px] text-[#7d776f] dark:text-slate-400">
+                                  Estas cuotas dividen solo el capital. La mora se cobra en cada pago según el capital que cubre esa cuota.
+                                </div>
                               </div>
                             )}
                           </div>
@@ -788,6 +784,10 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                       <p className="text-[#7d776f] dark:text-slate-400 italic">
                         Primero selecciona y guarda el tipo de cobro
                       </p>
+                    ) : !proximoPago ? (
+                      <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                        Esta expensa ya está pagada
+                      </p>
                     ) : planGuardado.metodo === 'QR' ? (
                       <div className="space-y-3">
                         <p className="text-[#5c5750] dark:text-slate-300">
@@ -796,7 +796,14 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                         <div className="flex justify-end">
                           <button
                             type="button"
-                            onClick={() => onAbrirQr(expensa)}
+                            onClick={() =>
+                              onAbrirQr({
+                                ...expensa,
+                                capitalPendiente: proximoPago.montoCapital,
+                                moraCalculada: proximoPago.moraAsociada,
+                                totalAdeudado: proximoPago.total,
+                              })
+                            }
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
                           >
                             <QrCode className="w-4 h-4" />
@@ -822,20 +829,20 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                             <span className="text-[10px] text-[#7d776f] block uppercase">
                               Monto a cobrar
                             </span>
-                            <span className="font-bold">Bs. {montoPaso2.toFixed(2)}</span>
+                            <span className="font-bold">Bs. {proximoPago.montoCapital.toFixed(2)}</span>
                           </div>
                           <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700">
                             <span className="text-[10px] text-[#7d776f] block uppercase">
                               Mora
                             </span>
-                            <span className="font-bold">Bs. {moraCalculada.toFixed(2)}</span>
+                            <span className="font-bold">Bs. {proximoPago.moraAsociada.toFixed(2)}</span>
                           </div>
                           <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800">
                             <span className="text-[10px] text-emerald-800 dark:text-emerald-300 block uppercase font-bold">
                               Total a cobrar
                             </span>
                             <span className="font-black text-emerald-700 dark:text-emerald-400">
-                              Bs. {totalACobrarPaso2.toFixed(2)}
+                              Bs. {proximoPago.total.toFixed(2)}
                             </span>
                           </div>
                         </div>

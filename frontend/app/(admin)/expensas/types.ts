@@ -92,6 +92,21 @@ export interface ReciboPago {
   cuenta: { banco: string; numeroCuenta: string } | null
 }
 
+export interface ReciboAnticipo {
+  idPago: number | null
+  monto: number
+  fechaPago: string | null
+  metodoPago: string | null
+  pagador: ReciboPersona | null
+}
+
+export interface ReciboProximoPago {
+  cuotaNumero: number | null
+  montoCapital: number
+  moraAsociada: number
+  total: number
+}
+
 export interface ReciboExpensa {
   numeroRecibo: string
   fechaReferencia: string
@@ -114,10 +129,12 @@ export interface ReciboExpensa {
   }
   propietario: ReciboPersona | null
   pagos: ReciboPago[]
+  anticipos: ReciboAnticipo[]
   totales: {
     capitalPagado: number
     moraPagada: number
     totalPagado: number
+    totalCobrado: number
     anticipoAplicado: number
     capitalPendiente: number
     moraCalculada: number
@@ -128,6 +145,7 @@ export interface ReciboExpensa {
   planCobro:
     | (PlanCobroResumen & { cuotasPagadas: number })
     | null
+  proximoPago: ReciboProximoPago | null
 }
 
 export { formatearPeriodoMesAnio as formatPeriodoEspanol } from '@/lib/fecha'
