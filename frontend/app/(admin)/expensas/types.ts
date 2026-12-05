@@ -34,6 +34,100 @@ export interface ExpensaItem {
   metodoPago?: string
   referenciaQr?: string | null
   fechaPago?: string | Date
+  capitalPendiente?: number
+  totalAdeudado?: number
+  estadoCobro?: 'Pendiente' | 'Pagado'
+  planCobro?: PlanCobroResumen | null
+}
+
+export interface PlanCobroResumen {
+  modalidad: 'TOTAL' | 'CUOTAS'
+  metodo: 'QR' | 'TRANSFERENCIA' | 'EFECTIVO'
+  numCuotas: number | null
+  capitalPlan: number | null
+  montoCuota: number | null
+  montoUltimaCuota: number | null
+  idCuenta: number | null
+}
+
+export interface CuentaPlanCobro {
+  idCuenta: number
+  banco: string
+  numeroCuenta: string
+  tipoCuenta: string | null
+}
+
+export interface PlanCobroRespuesta {
+  configurado: boolean
+  plan:
+    | (PlanCobroResumen & {
+        idPlan: number
+        cuenta: CuentaPlanCobro | null
+        fechaCreacion: string
+        fechaActualizacion: string | null
+      })
+    | null
+  editable: boolean
+  motivoNoEditable: string | null
+}
+
+export interface ReciboPersona {
+  idPersona: number
+  nombreCompleto: string
+  ciNit: string | null
+}
+
+export interface ReciboPago {
+  idPago: number
+  orden: number
+  fechaPago: string
+  montoPagado: number
+  interesPagado: number
+  total: number
+  metodoPago: string | null
+  referenciaQr: string | null
+  tieneComprobante: boolean
+  pagador: ReciboPersona | null
+  registradoPor: string | null
+  cuenta: { banco: string; numeroCuenta: string } | null
+}
+
+export interface ReciboExpensa {
+  numeroRecibo: string
+  fechaReferencia: string
+  expensa: {
+    idExpensa: number
+    periodo: string
+    fechaVencimiento: string
+    monto: number
+    montoBase: number | null
+    montoAgua: number
+    montoExtras: number
+    extras: Array<{ concepto: string; descripcion: string | null; monto: number }>
+  }
+  departamento: {
+    idDepartamento: number
+    numero: string
+    piso: number | null
+    areaM2: number | null
+    tipo: string | null
+  }
+  propietario: ReciboPersona | null
+  pagos: ReciboPago[]
+  totales: {
+    capitalPagado: number
+    moraPagada: number
+    totalPagado: number
+    anticipoAplicado: number
+    capitalPendiente: number
+    moraCalculada: number
+    mesesMora: number
+    totalAdeudado: number
+  }
+  estadoCobro: 'Pendiente' | 'Pagado'
+  planCobro:
+    | (PlanCobroResumen & { cuotasPagadas: number })
+    | null
 }
 
 export { formatearPeriodoMesAnio as formatPeriodoEspanol } from '@/lib/fecha'
