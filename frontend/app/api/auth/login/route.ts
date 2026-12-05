@@ -84,51 +84,13 @@ export async function POST(request: Request) {
 
     return response
   } catch (error) {
-    console.warn(
-      'Backend Express no disponible en BACKEND_URL, usando autenticación local/fallback:',
-      error
+    console.error('Error conectando con el backend Express en /api/auth/login:', error)
+    return NextResponse.json(
+      {
+        error: 'Service Unavailable',
+        message: 'Credenciales no válidas: No se pudo conectar con el servidor de autenticación'
+      },
+      { status: 503 }
     )
-
-    // Fallback inteligente para desarrollo frontend: generar sesión con el rol solicitado
-    const userEmail = (body?.email || body?.correo || 'usuario@edificioxyz.com').trim()
-    const rol = (body?.rol || 'ADMINISTRADOR').toUpperCase()
-
-    try {
-      const { createSessionToken } = await import('@/lib/auth')
-      const tokenPayload = {
-        idUsuario: 1,
-        nombreUsuario: userEmail.split('@')[0],
-        correo: userEmail,
-        rol: rol
-      }
-
-      const token = await createSessionToken(tokenPayload)
-
-      const response = NextResponse.json({
-        success: true,
-        token,
-        usuario: tokenPayload,
-        warning: 'Modo offline/fallback activado (backend no detectado en puerto 4000)'
-      })
-
-      response.cookies.set('auth_token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 60 * 60 * 8
-      })
-
-      return response
-    } catch (fallbackErr) {
-      console.error('Error generando token fallback:', fallbackErr)
-      return NextResponse.json(
-        {
-          error: 'Internal Server Error',
-          message: 'Credenciales no válidas: Error al conectar con el servidor de autenticación'
-        },
-        { status: 500 }
-      )
-    }
   }
 }

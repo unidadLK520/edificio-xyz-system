@@ -38,8 +38,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const sessionRole = backendUser?.rol || (session as any)?.user?.rol
 
     if (backendToken && sessionRole && typeof window !== 'undefined') {
-      document.cookie = `auth_token=${backendToken}; path=/; max-age=${60 * 60 * 8}; SameSite=Lax`
-      localStorage.setItem('auth_token', backendToken)
       localStorage.setItem('user_role', sessionRole)
       localStorage.setItem(
         'user_profile',
