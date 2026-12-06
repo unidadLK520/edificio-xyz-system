@@ -9,6 +9,7 @@ import { authorizeRoles } from '../middlewares/role.middleware';
 import { auditoriaService } from '../modules/auditoria';
 import { calcularCapitalPendiente, calcularMoraExpensa, calcularFechaVencimientoPeriodo } from '../modules/expensas';
 import { repartirAnticiposEnCargos } from '../modules/expensas/anticipos.puro';
+import { calcularCuotasPlan } from '../modules/expensas/plan-cobro.puro';
 
 export const cobroRouter: IRouter = Router();
 cobroRouter.use(authMiddleware);
@@ -435,6 +436,212 @@ cobroRouter.get(
             const pago = await prisma.pago.findUnique({ where: { idPago }, select: { comprobanteUrl: true } });
             if (!pago || !pago.comprobanteUrl) throw new ErrorNegocio(404, 'El pago no tiene comprobante');
             res.json({ imagen: pago.comprobanteUrl });
+        } catch (err) {
+            responderError(err, res, next);
+        }
+    }
+);
+
+// ── GET / PUT /cobro/plan/:idExpensa — plan de cobro de una expensa ──────────
+function formatearRespuestaPlan(plan: any, editable: boolean) {
+    let montoCuota: number | null = null;
+    let montoUltimaCuota: number | null = null;
+    if (plan && plan.modalidad === 'CUOTAS' && plan.capitalPlan !== null && plan.numCuotas !== null) {
+        const cuotas = calcularCuotasPlan(Number(plan.capitalPlan), plan.numCuotas);
+        montoCuota = cuotas.montoCuota;
+        montoUltimaCuota = cuotas.montoUltimaCuota;
+    }
+
+    return {
+        configurado: Boolean(plan),
+        plan: plan
+            ? {
+                  idPlan: plan.idPlan,
+                  modalidad: plan.modalidad,
+                  metodo: plan.metodo,
+                  numCuotas: plan.numCuotas,
+                  capitalPlan: plan.capitalPlan !== null ? Number(plan.capitalPlan) : null,
+                  montoCuota,
+                  montoUltimaCuota,
+                  idCuenta: plan.idCuenta,
+                  cuenta: plan.cuenta
+                      ? {
+                            idCuenta: plan.cuenta.idCuenta,
+                            banco: plan.cuenta.banco,
+                            numeroCuenta: plan.cuenta.numeroCuenta,
+                            tipoCuenta: plan.cuenta.tipoCuenta,
+                        }
+                      : null,
+                  fechaCreacion: plan.fechaCreacion,
+                  fechaActualizacion: plan.fechaActualizacion,
+              }
+            : null,
+        editable,
+        motivoNoEditable: editable ? null : 'La expensa ya está pagada',
+    };
+}
+
+cobroRouter.get(
+    '/plan/:idExpensa',
+    authorizeRoles('Administrador', 'Directorio'),
+    async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const idExpensa = Number(req.params.idExpensa);
+            if (!Number.isInteger(idExpensa) || idExpensa <= 0) {
+                res.status(400).json({ error: 'Bad Request', message: 'ID de expensa inválido' });
+                return;
+            }
+
+            const expensa = await prisma.expensa.findUnique({
+                where: { idExpensa },
+                include: {
+                    pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+                    aplicacionesAnticipos: { include: { pago: { omit: { comprobanteUrl: true } } } },
+                },
+            });
+            if (!expensa) throw new ErrorNegocio(404, 'Expensa no encontrada');
+
+            const plan = await prisma.planCobroExpensa.findUnique({
+                where: { idExpensa },
+                include: {
+                    cuenta: { select: { idCuenta: true, banco: true, numeroCuenta: true, tipoCuenta: true } },
+                },
+            });
+
+            const editable = calcularCapitalPendiente(expensa) > 0;
+            res.json(formatearRespuestaPlan(plan, editable));
+        } catch (err) {
+            responderError(err, res, next);
+        }
+    }
+);
+
+const planCobroSchema = z.object({
+    modalidad: z.enum(['TOTAL', 'CUOTAS']),
+    metodo: z.enum(['QR', 'TRANSFERENCIA', 'EFECTIVO']),
+    numCuotas: z.number().int().min(2).max(24).nullable().optional(),
+    idCuenta: z.number().int().positive().nullable().optional(),
+});
+
+cobroRouter.put(
+    '/plan/:idExpensa',
+    authorizeRoles('Administrador', 'Directorio'),
+    async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+        try {
+            const idExpensa = Number(req.params.idExpensa);
+            if (!Number.isInteger(idExpensa) || idExpensa <= 0) {
+                res.status(400).json({ error: 'Bad Request', message: 'ID de expensa inválido' });
+                return;
+            }
+
+            const r = planCobroSchema.safeParse(req.body);
+            if (!r.success) {
+                res.status(400).json({ error: 'Validation Error', message: 'Datos inválidos', details: r.error.flatten().fieldErrors });
+                return;
+            }
+
+            const expensa = await prisma.expensa.findUnique({
+                where: { idExpensa },
+                include: {
+                    pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+                    aplicacionesAnticipos: { include: { pago: { omit: { comprobanteUrl: true } } } },
+                },
+            });
+            if (!expensa) throw new ErrorNegocio(404, 'Expensa no encontrada');
+
+            const capitalPendiente = calcularCapitalPendiente(expensa);
+            if (capitalPendiente <= 0) {
+                throw new ErrorNegocio(422, 'La expensa ya está pagada');
+            }
+
+            const { modalidad, metodo, numCuotas, idCuenta } = r.data;
+            if (modalidad === 'CUOTAS' && (numCuotas === undefined || numCuotas === null)) {
+                throw new ErrorNegocio(400, 'Indica en cuántas cuotas se pagará (de 2 a 24)');
+            }
+            if (modalidad === 'TOTAL' && numCuotas !== undefined && numCuotas !== null) {
+                throw new ErrorNegocio(400, 'El pago total no lleva cantidad de cuotas');
+            }
+            if (metodo === 'TRANSFERENCIA' && (idCuenta === undefined || idCuenta === null)) {
+                throw new ErrorNegocio(400, 'Selecciona la cuenta bancaria que recibe la transferencia');
+            }
+            if ((metodo === 'QR' || metodo === 'EFECTIVO') && idCuenta !== undefined && idCuenta !== null) {
+                throw new ErrorNegocio(400, 'Solo la transferencia lleva una cuenta bancaria propia');
+            }
+
+            if (idCuenta !== undefined && idCuenta !== null) {
+                const cuenta = await prisma.cuentaBancaria.findUnique({ where: { idCuenta } });
+                if (!cuenta) throw new ErrorNegocio(400, 'La cuenta seleccionada no existe');
+            }
+
+            if (metodo === 'QR') {
+                const filasQr = await prisma.configuracionGlobal.findMany({ where: { clave: { in: [KEY_QR, KEY_CUENTA] } } });
+                const valorQr = filasQr.find((f) => f.clave === KEY_QR)?.valor;
+                if (!valorQr || valorQr.trim().length === 0) {
+                    throw new ErrorNegocio(400, 'Primero configura el QR de cobro');
+                }
+                const rawCuentaQr = filasQr.find((f) => f.clave === KEY_CUENTA)?.valor;
+                const parsedCuentaQr = rawCuentaQr ? parseInt(rawCuentaQr, 10) : null;
+                if (!parsedCuentaQr || !Number.isInteger(parsedCuentaQr) || parsedCuentaQr <= 0) {
+                    throw new ErrorNegocio(400, 'Falta configurar la cuenta que recibe el QR');
+                }
+                const cuentaQr = await prisma.cuentaBancaria.findUnique({ where: { idCuenta: parsedCuentaQr } });
+                if (!cuentaQr) {
+                    throw new ErrorNegocio(400, 'Falta configurar la cuenta que recibe el QR');
+                }
+            }
+
+            const capitalPlan = modalidad === 'CUOTAS' ? round2(capitalPendiente) : null;
+            if (modalidad === 'CUOTAS') {
+                try {
+                    calcularCuotasPlan(capitalPlan as number, numCuotas as number);
+                } catch (e: any) {
+                    throw new ErrorNegocio(400, e?.message || 'Datos inválidos para calcular cuotas');
+                }
+            }
+
+            const planAnterior = await prisma.planCobroExpensa.findUnique({ where: { idExpensa } });
+            const idCuentaGuardar = metodo === 'TRANSFERENCIA' ? (idCuenta ?? null) : null;
+            const numCuotasGuardar = modalidad === 'CUOTAS' ? (numCuotas ?? null) : null;
+
+            await prisma.planCobroExpensa.upsert({
+                where: { idExpensa },
+                create: {
+                    idExpensa,
+                    modalidad,
+                    metodo,
+                    numCuotas: numCuotasGuardar,
+                    capitalPlan,
+                    idCuenta: idCuentaGuardar,
+                    idUsuarioRegistro: req.user?.idUsuario ?? null,
+                },
+                update: {
+                    modalidad,
+                    metodo,
+                    numCuotas: numCuotasGuardar,
+                    capitalPlan,
+                    idCuenta: idCuentaGuardar,
+                    fechaActualizacion: new Date(),
+                },
+            });
+
+            const planGuardado = await prisma.planCobroExpensa.findUnique({
+                where: { idExpensa },
+                include: {
+                    cuenta: { select: { idCuenta: true, banco: true, numeroCuenta: true, tipoCuenta: true } },
+                },
+            });
+
+            await auditoriaService.registrarEvento({
+                tablaAfectada: 'planes_cobro_expensa',
+                idRegistro: String(idExpensa),
+                accion: planAnterior ? 'ACTUALIZAR_PLAN_COBRO_EXPENSA' : 'CREAR_PLAN_COBRO_EXPENSA',
+                resultado: 'EXITO',
+                ...(planAnterior ? { datosAnteriores: planAnterior } : {}),
+                datosNuevos: planGuardado,
+                idUsuario: req.user?.idUsuario ?? null,
+            });
+
+            res.json(formatearRespuestaPlan(planGuardado, true));
         } catch (err) {
             responderError(err, res, next);
         }
