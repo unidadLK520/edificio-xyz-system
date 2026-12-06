@@ -9,9 +9,10 @@ import { useSession } from 'next-auth/react'
 import { logoutClient } from '@/lib/client-auth'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
-import { Building2, Receipt, Users, Wallet, Users2, UserCog, LogOut, Menu, X, LineChart, Landmark, Megaphone, FileBarChart, CalendarCheck } from 'lucide-react'
+import { Building2, Receipt, Users, Wallet, Users2, UserCog, LogOut, Menu, X, LineChart, Landmark, Megaphone, FileBarChart, CalendarCheck, FolderOpen, CalendarDays, BarChart3 } from 'lucide-react'
 
 const ADMIN_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/usuarios', label: 'Gestión de Usuarios', icon: UserCog },
   { href: '/residentes', label: 'Residentes', icon: Users },
   { href: '/departamentos', label: 'Departamentos e Inventario', icon: Building2 },
@@ -21,6 +22,8 @@ const ADMIN_LINKS = [
   { href: '/conciliacion-bancaria', label: 'Conciliación Bancaria', icon: Landmark },
   { href: '/personal', label: 'Personal', icon: Users2 },
   { href: '/reportes', label: 'Reportes Financieros', icon: FileBarChart },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
   { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
 ]

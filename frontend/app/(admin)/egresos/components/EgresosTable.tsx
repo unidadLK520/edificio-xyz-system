@@ -21,7 +21,121 @@ export const EgresosTable: React.FC<EgresosTableProps> = ({
 }) => {
   return (
     <div className="rounded-2xl border border-[#cec8bc] dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 shadow-sm overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* VISTA MÓVIL (TARJETAS COMPACTAS) */}
+      <div className="block md:hidden divide-y divide-[#cec8bc]/60 dark:divide-slate-800">
+        {loading ? (
+          <div className="py-10 text-center text-xs text-[#7d776f] dark:text-slate-500 flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-blue-700" />
+            <span>Cargando movimientos...</span>
+          </div>
+        ) : movimientosFiltrados.length === 0 ? (
+          <div className="py-10 text-center text-xs text-[#7d776f] dark:text-slate-500">
+            No se encontraron movimientos financieros con los filtros seleccionados.
+          </div>
+        ) : (
+          movimientosFiltrados.map((mov) => {
+            const esIngreso = mov.tipo === 'Ingreso';
+            return (
+              <div
+                key={`mob-${mov.id}`}
+                className={`p-3.5 space-y-2 text-xs ${
+                  mov.anulado ? 'opacity-70 bg-rose-50/20 dark:bg-rose-950/10' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        mov.anulado
+                          ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          : esIngreso
+                          ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'bg-rose-100 text-rose-900 dark:bg-rose-500/20 dark:text-rose-300'
+                      }`}
+                    >
+                      {esIngreso ? <ArrowDownLeft className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                      {mov.tipo}
+                    </span>
+                    <span className="font-mono font-bold text-[11px] text-[#262422] dark:text-white truncate">
+                      {mov.codigo}
+                    </span>
+                  </div>
+                  <span
+                    className={`font-mono font-black text-sm shrink-0 ${
+                      mov.anulado
+                        ? 'text-[#7d776f] line-through'
+                        : esIngreso
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {esIngreso ? '+' : '-'} Bs. {mov.monto.toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="font-semibold text-[#262422] dark:text-slate-200 line-clamp-2">
+                  {mov.descripcion}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7d776f] dark:text-slate-400">
+                  <span className="truncate max-w-[60%]">
+                    {mov.categoria} · {mov.tercero || 'Sin especificar'}
+                  </span>
+                  <span className="font-mono">{mov.fecha}</span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#cec8bc]/40 dark:border-slate-800">
+                  <div>
+                    {mov.nroFactura ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-white/70 dark:bg-slate-950/70 border border-[#cec8bc] dark:border-slate-800">
+                        <FileCheck className="w-3 h-3 text-blue-600" />
+                        {mov.nroFactura}
+                      </span>
+                    ) : mov.comprobanteUrl ? (
+                      <span className="text-[10px] text-blue-600 font-semibold">Comprobante adjunto</span>
+                    ) : (
+                      <span className="text-[10px] text-[#7d776f]">Sin comprobante</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMovimiento(mov)}
+                      className="px-2.5 py-1 rounded-lg bg-[#dfd9ce] dark:bg-slate-800 text-[#262422] dark:text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Ver
+                    </button>
+                    {!mov.anulado && !mov.idPago && hasFinancialPermission && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(mov)}
+                          className="p-1.5 rounded-lg text-blue-700 dark:text-blue-400 hover:bg-blue-100/60 cursor-pointer"
+                          title="Editar"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMovimientoParaEliminar(mov)}
+                          className="p-1.5 rounded-lg text-rose-700 dark:text-rose-400 hover:bg-rose-100/60 cursor-pointer"
+                          title="Anular"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* VISTA ESCRITORIO */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[#cec8bc] dark:border-slate-800 bg-[#e3ded4] dark:bg-slate-950/60 text-[11px] font-bold uppercase tracking-wider text-[#5c5750] dark:text-slate-400">

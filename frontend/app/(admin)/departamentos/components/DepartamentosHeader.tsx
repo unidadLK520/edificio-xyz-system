@@ -55,7 +55,7 @@ export const DepartamentosHeader: React.FC<DepartamentosHeaderProps> = ({
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-[10px] sm:text-xs font-semibold mb-1.5">
             <Building2 className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">UI Mantenimiento e Inventario • Catastro de Unidades</span>
+            <span className="truncate">Mantenimiento e Inventario • Catastro de Unidades</span>
           </div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
             Inventario de Unidades, Mantenimiento y Catastro
