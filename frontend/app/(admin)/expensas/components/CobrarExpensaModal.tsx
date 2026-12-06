@@ -818,8 +818,30 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                     </div>
                   )}
 
+                  {/* TRANSFERENCIA */}
+                  {metodo === 'TRANSFERENCIA' && (
+                    <div className="p-4 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-800/60 border border-[#cec8bc] dark:border-slate-700 space-y-2.5 text-xs">
+                      <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c5750] dark:text-slate-300 block">
+                        Transferencia — Cuenta de cobro
+                      </span>
+                      {planGuardado?.metodo === 'TRANSFERENCIA' && planGuardado.cuenta && (
+                        <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 text-[11px]">
+                          <span className="text-[#7d776f] dark:text-slate-400">
+                            Cuenta de cobro:{' '}
+                          </span>
+                          <span className="font-bold">
+                            {planGuardado.cuenta.banco} — {planGuardado.cuenta.numeroCuenta}
+                          </span>
+                        </div>
+                      )}
+                      <p className="text-[11px] text-[#5c5750] dark:text-slate-300">
+                        El copropietario registra su pago desde Mi Cuenta
+                      </p>
+                    </div>
+                  )}
+
                   {/* PASO 2 — Registrar pago recibido */}
-                  {metodo !== 'QR' && (
+                  {metodo === 'EFECTIVO' && (
                   <div
                     className={`p-4 rounded-2xl border space-y-3 text-xs ${
                       planGuardado

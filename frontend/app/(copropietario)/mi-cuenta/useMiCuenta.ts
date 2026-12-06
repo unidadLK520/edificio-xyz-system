@@ -1,47 +1,53 @@
-// frontend\app\(copropietario)\mi-cuenta\useMiCuenta.ts
-import { useState } from 'react'
-import { ExpensaResidenteItem } from './types'
-import { EXPENSAS_305_SEED } from './constants'
+// frontend/app/(copropietario)/mi-cuenta/useMiCuenta.ts
+import { useCallback, useEffect, useState } from 'react'
+import { apiFetch } from '@/lib/api'
+import { ExpensaMiCuentaItem } from './types'
 
 export function useMiCuenta() {
-  const [expensas, setExpensas] = useState<ExpensaResidenteItem[]>(EXPENSAS_305_SEED)
-  const [selectedReceipt, setSelectedReceipt] = useState<ExpensaResidenteItem | null>(null)
-  const [paymentSuccessMsg, setPaymentSuccessMsg] = useState(false)
+  const [expensas, setExpensas] = useState<ExpensaMiCuentaItem[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState<string | null>(null)
+  const [mensajeExito, setMensajeExito] = useState<string | null>(null)
 
-  const pendingExpensas = expensas.filter((e) => e.estado === 'PENDIENTE' || e.estado === 'EN_MORA')
-  const totalDeuda = pendingExpensas.reduce((acc, curr) => acc + curr.total, 0)
+  const cargarExpensas = useCallback(async () => {
+    setCargando(true)
+    setErrorCarga(null)
+    try {
+      const res = await apiFetch('/api/v1/mi-cuenta')
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setErrorCarga(json?.message || json?.error || 'No se pudieron cargar las expensas')
+        setExpensas([])
+        return
+      }
+      setExpensas(Array.isArray(json?.data) ? json.data : [])
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error de conexión al cargar las expensas'
+      setErrorCarga(msg)
+      setExpensas([])
+    } finally {
+      setCargando(false)
+    }
+  }, [])
 
-  const handleRegisterPayment = (paymentForm: any) => {
-    setExpensas((prev) =>
-      prev.map((item) =>
-        item.id === paymentForm.expensaId
-          ? {
-              ...item,
-              estado: 'EN_REVISION',
-              metodoPago:
-                paymentForm.metodo === 'QR_SIMPLE'
-                  ? 'QR Simple Interbancario'
-                  : 'Transferencia Bancaria (BMSC)',
-              nroComprobante: `PEND-${paymentForm.nroReferencia || '77891'}`,
-              fechaPago: paymentForm.fecha,
-              pagadoPor: `${paymentForm.pagadoPorNombre} (${paymentForm.pagadoPorRol})`
-            }
-          : item
-      )
-    )
-    setPaymentSuccessMsg(true)
-    setTimeout(() => setPaymentSuccessMsg(false), 4500)
-  }
+  useEffect(() => {
+    cargarExpensas()
+  }, [cargarExpensas])
+
+  const notificarPagoExitoso = useCallback((mensaje: string) => {
+    setMensajeExito(mensaje)
+    setTimeout(() => {
+      setMensajeExito(null)
+    }, 6000)
+  }, [])
 
   return {
     expensas,
-    setExpensas,
-    selectedReceipt,
-    setSelectedReceipt,
-    paymentSuccessMsg,
-    setPaymentSuccessMsg,
-    pendingExpensas,
-    totalDeuda,
-    handleRegisterPayment
+    cargando,
+    errorCarga,
+    mensajeExito,
+    setMensajeExito,
+    cargarExpensas,
+    notificarPagoExitoso,
   }
 }
