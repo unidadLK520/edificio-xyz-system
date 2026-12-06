@@ -29,6 +29,7 @@ import { PagarExpensaModal } from './components/PagarExpensaModal'
 import { ReciboImprimibleModal } from './components/ReciboImprimibleModal'
 import { ExtractoGastosComunesModal } from './components/ExtractoGastosComunesModal'
 import { EstadoCuentaModal } from './components/EstadoCuentaModal'
+import { CobrarExpensaModal } from './components/CobrarExpensaModal'
 
 export default function ExpensasPage() {
   const { fechaSistema, politicaMora, setPoliticaMora } = useFechaSistema()
@@ -79,6 +80,7 @@ export default function ExpensasPage() {
   const [selectedExtracto, setSelectedExtracto] = useState<ExpensaItem | null>(null)
   const [isExtractoGeneralOpen, setIsExtractoGeneralOpen] = useState(false)
   const [expensaAPagar, setExpensaAPagar] = useState<ExpensaItem | null>(null)
+  const [expensaACobrar, setExpensaACobrar] = useState<ExpensaItem | null>(null)
   const [selectedExpensaParaMora, setSelectedExpensaParaMora] = useState<ExpensaItem | null>(null)
   const [estadoCuentaData, setEstadoCuentaData] = useState<any | null>(null)
   const [successToast, setSuccessToast] = useState<string | null>(null)
@@ -726,10 +728,6 @@ export default function ExpensasPage() {
           tiposDepartamento={tiposDepartamento}
           periodosDisponibles={periodosDisponibles}
           onSelectExpensaParaMora={setSelectedExpensaParaMora}
-          onOpenQrSimulador={(exp) => {
-            setExpensaParaQr(exp)
-            setIsQrSimuladorOpen(true)
-          }}
           onOpenEditarExpensa={(exp) => {
             setExpensaParaEditar(exp)
             setIsEditarExpensaModalOpen(true)
@@ -740,16 +738,7 @@ export default function ExpensasPage() {
           }}
           onSelectExtracto={setSelectedExtracto}
           onSelectReceipt={setSelectedReceipt}
-          onOpenCobro={(exp) => {
-            setExpensaAPagar(exp)
-            const montoSugerido = Number(exp.saldoPendiente > 0 ? exp.saldoPendiente : exp.monto)
-            setMontoPagoInput(montoSugerido)
-            setIdPersonaPagadorInput(exp.departamento?.propietario?.idPersona || '')
-            setMetodoPagoInput('Transferencia')
-            setComprobanteUrlInput('')
-            setModalError(null)
-            setIsPagarModalOpen(true)
-          }}
+          onOpenCobro={(exp) => setExpensaACobrar(exp)}
           onVerEstadoCuenta={handleVerEstadoCuenta}
         />
       )}
@@ -837,6 +826,20 @@ export default function ExpensasPage() {
         isSubmittingPago={isSubmittingPago}
         personasList={personasList}
         onSubmit={handleRegistrarPagoSubmit}
+      />
+
+      <CobrarExpensaModal
+        isOpen={expensaACobrar !== null}
+        expensa={expensaACobrar}
+        onClose={() => setExpensaACobrar(null)}
+        onAbrirQr={(exp) => {
+          setExpensaACobrar(null)
+          setExpensaParaQr(exp)
+          setIsQrSimuladorOpen(true)
+        }}
+        onPagoRegistrado={() => {
+          fetchExpensas()
+        }}
       />
 
       <ReciboImprimibleModal

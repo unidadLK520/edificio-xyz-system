@@ -181,6 +181,7 @@ model Expensa {
   pagos                 Pago[]
   aplicacionesAnticipos AplicacionAnticipo[]
   extras                ExpensaExtra[]
+  planCobro             PlanCobroExpensa?
 
   @@unique([idDepartamento, periodo])
   @@index([idDepartamento], map: "idx_expensas_departamento")
@@ -305,6 +306,7 @@ model CuentaBancaria {
   
   pagos        Pago[]
   movimientos  MovimientoBancario[]
+  planesCobro  PlanCobroExpensa[]
 
   @@map("cuentas_bancarias")
   @@schema("edificio")
@@ -592,5 +594,64 @@ model WhatsappSesion {
   actualizadoEn  DateTime @default(now()) @map("actualizado_en") @db.Timestamp(6)
 
   @@map("whatsapp_sesion")
+  @@schema("edificio")
+}
+
+model PlanCobroExpensa {
+  idPlan             Int       @id @default(autoincrement()) @map("id_plan")
+  idExpensa          Int       @unique @map("id_expensa")
+  modalidad          String    @db.VarChar(10) // TOTAL, CUOTAS
+  metodo             String    @db.VarChar(20) // QR, TRANSFERENCIA, EFECTIVO
+  numCuotas          Int?      @map("num_cuotas")
+  capitalPlan        Decimal?  @map("capital_plan") @db.Decimal(10, 2)
+  idCuenta           Int?      @map("id_cuenta")
+  idUsuarioRegistro  Int?      @map("id_usuario_registro")
+  fechaCreacion      DateTime  @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+  fechaActualizacion DateTime? @map("fecha_actualizacion") @db.Timestamp(6)
+
+  expensa Expensa         @relation(fields: [idExpensa], references: [idExpensa])
+  cuenta  CuentaBancaria? @relation(fields: [idCuenta], references: [idCuenta])
+
+  @@map("planes_cobro_expensa")
+  @@schema("edificio")
+}
+
+model AgendaEvento {
+  idEvento          Int      @id @default(autoincrement()) @map("id_evento")
+  titulo            String   @db.VarChar(200)
+  descripcion       String?  @db.Text
+  categoria         String   @db.VarChar(20)
+  fecha             DateTime @db.Date
+  hora              String?  @db.VarChar(5)
+  responsable       String?  @db.VarChar(150)
+  idUsuarioRegistro Int?     @map("id_usuario_registro")
+  fechaCreacion     DateTime @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+
+  @@map("agenda_eventos")
+  @@schema("edificio")
+}
+
+model Mantenimiento {
+  idMantenimiento    Int       @id @default(autoincrement()) @map("id_mantenimiento")
+  titulo             String    @db.VarChar(200)
+  descripcion        String?   @db.Text
+  tipo               String    @default("PREVENTIVO") @db.VarChar(20)
+  estado             String    @default("PROGRAMADO") @db.VarChar(20)
+  fechaProgramada    DateTime  @map("fecha_programada") @db.Date
+  hora               String?   @db.VarChar(5)
+  fechaRealizada     DateTime? @map("fecha_realizada") @db.Date
+  ubicacionTipo      String    @default("AREA_COMUN") @map("ubicacion_tipo") @db.VarChar(20)
+  idDepartamento     Int?      @map("id_departamento")
+  idParqueo          Int?      @map("id_parqueo")
+  idBaulera          Int?      @map("id_baulera")
+  areaComun          String?   @map("area_comun") @db.VarChar(100)
+  proveedor          String?   @db.VarChar(150)
+  responsable        String?   @db.VarChar(150)
+  costo              Decimal?  @db.Decimal(12, 2)
+  idUsuarioRegistro  Int?      @map("id_usuario_registro")
+  fechaCreacion      DateTime  @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+  fechaActualizacion DateTime  @default(now()) @map("fecha_actualizacion") @db.Timestamp(6)
+
+  @@map("mantenimientos")
   @@schema("edificio")
 }
