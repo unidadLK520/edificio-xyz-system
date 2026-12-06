@@ -4,9 +4,10 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { logoutClient } from '@/lib/client-auth'
+import { getHomeRouteForRole, isAdminRole } from '@/lib/role-routes'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
 import { Building2, Receipt, Users, Wallet, Users2, UserCog, LogOut, Menu, X, LineChart, Landmark, Megaphone, FileBarChart, CalendarCheck, FolderOpen, CalendarDays, BarChart3 } from 'lucide-react'
@@ -31,30 +32,31 @@ const ADMIN_LINKS = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
   const { data: session } = useSession()
 
   React.useEffect(() => {
-    if (session && typeof window !== 'undefined' && !localStorage.getItem('auth_token')) {
-      const backendToken = (session as any).backendToken || (session as any).user?.backendToken
-      const backendUser = (session as any).backendUser || (session as any).user?.backendUser || {}
-      const userEmail = session.user?.email || 'usuario@google.com'
-      const rol = backendUser.rol || 'ADMINISTRADOR'
+    const backendToken = (session as any)?.backendToken || (session as any)?.user?.backendToken
+    const backendUser = (session as any)?.backendUser || (session as any)?.user?.backendUser
+    const sessionRole = backendUser?.rol || (session as any)?.user?.rol
 
-      if (backendToken) {
-        document.cookie = `auth_token=${backendToken}; path=/; max-age=${60 * 60 * 8}; SameSite=Lax`
-        localStorage.setItem('auth_token', backendToken)
-        localStorage.setItem('user_role', rol)
-        localStorage.setItem(
-          'user_profile',
-          JSON.stringify({
-            email: userEmail,
-            nombre: backendUser.nombreUsuario || session.user?.name || userEmail.split('@')[0],
-            rolActivo: rol
-          })
-        )
-      }
+    if (backendToken && sessionRole && typeof window !== 'undefined') {
+      localStorage.setItem('user_role', sessionRole)
+      localStorage.setItem(
+        'user_profile',
+        JSON.stringify({
+          email: backendUser?.correo || session?.user?.email || '',
+          nombre: backendUser?.nombreUsuario || session?.user?.name || 'Usuario',
+          rolActivo: sessionRole
+        })
+      )
     }
-  }, [session])
+
+    const effectiveRole = sessionRole || (typeof window !== 'undefined' ? localStorage.getItem('user_role') : null)
+    if (effectiveRole && !isAdminRole(effectiveRole)) {
+      router.replace(getHomeRouteForRole(effectiveRole))
+    }
+  }, [session, router])
 
   const handleLogout = () => logoutClient()
 

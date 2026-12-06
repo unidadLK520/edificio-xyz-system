@@ -109,6 +109,18 @@ export default function LoginPage() {
 
   // Cargar credencial guardada si existe
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const authError = params.get('error')
+    if (authError) {
+      if (authError === 'AccessDenied') {
+        setErrorMessage('Acceso denegado. Tu correo no está autorizado para ingresar con Google.')
+      } else if (authError === 'OAuthCallback' || authError === 'OAuthSignin') {
+        setErrorMessage('Error al autenticar con Google. Intenta nuevamente.')
+      } else {
+        setErrorMessage(authError)
+      }
+    }
+
     const savedEmail = localStorage.getItem('last_user_email')
     const savedRole = localStorage.getItem('last_user_role') as UserRole
     if (savedEmail) setEmail(savedEmail)
@@ -192,10 +204,6 @@ export default function LoginPage() {
 
       if (isSuccess) {
         if (typeof window !== 'undefined') {
-          // Guardar cookie accesible por el cliente/navegador
-          document.cookie = `auth_token=${token}; path=/; max-age=${60 * 60 * 8}; SameSite=Lax`
-
-          localStorage.setItem('auth_token', token)
           localStorage.setItem('user_role', actualRole)
           localStorage.setItem(
             'user_profile',
@@ -534,7 +542,9 @@ export default function LoginPage() {
   type="button"
   onClick={() => {
     if (!loginDisabled) {
-      signIn('google', { callbackUrl: '/departamentos' })
+      localStorage.removeItem('user_role')
+      localStorage.removeItem('user_profile')
+      signIn('google', { callbackUrl: '/' })
     }
   }}
   disabled={loginDisabled}

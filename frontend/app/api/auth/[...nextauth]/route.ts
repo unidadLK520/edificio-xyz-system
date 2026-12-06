@@ -1,7 +1,6 @@
-﻿// frontend\app\api\auth\[...nextauth]\route.ts
+// frontend\app\api\auth\[...nextauth]\route.ts
 import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-import { createSessionToken } from "@/lib/auth";
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL
   ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1`
@@ -25,51 +24,38 @@ export const authOptions = {
   },
   callbacks: {
     async signIn({ user, account, profile }: any) {
-      if (account?.provider === 'google' && profile?.email) {
+      if (account?.provider === 'google') {
+        const email = profile?.email || user?.email;
+        if (!email) {
+          return `/login?error=${encodeURIComponent('No se pudo obtener el correo de Google.')}`;
+        }
+
         try {
           const response = await fetch(`${BACKEND_URL}/auth/google`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: profile.email,
-              name: profile.name || profile.email.split('@')[0],
-              picture: profile.picture,
+              email,
+              name: profile?.name || user?.name || email.split('@')[0],
+              picture: profile?.picture || user?.image || undefined,
             }),
           });
 
-          if (response.ok) {
-            const data = await response.json();
+          const data = await response.json().catch(() => ({}));
+
+          if (response.ok && data?.token && data?.usuario?.rol) {
             user.backendToken = data.token;
             user.backendUser = data.usuario;
-          } else {
-            const fallbackToken = await createSessionToken({
-              idUsuario: 1,
-              nombreUsuario: profile.name || profile.email.split('@')[0],
-              correo: profile.email,
-              rol: 'ADMINISTRADOR',
-            });
-            user.backendToken = fallbackToken;
-            user.backendUser = {
-              idUsuario: 1,
-              nombreUsuario: profile.name || profile.email.split('@')[0],
-              correo: profile.email,
-              rol: 'ADMINISTRADOR',
-            };
+            return true;
           }
-        } catch {
-          const fallbackToken = await createSessionToken({
-            idUsuario: 1,
-            nombreUsuario: profile?.name || profile?.email?.split('@')[0] || 'Usuario',
-            correo: profile?.email || 'usuario@google.com',
-            rol: 'ADMINISTRADOR',
-          });
-          user.backendToken = fallbackToken;
-          user.backendUser = {
-            idUsuario: 1,
-            nombreUsuario: profile?.name || profile?.email?.split('@')[0] || 'Usuario',
-            correo: profile?.email || 'usuario@google.com',
-            rol: 'ADMINISTRADOR',
-          };
+
+          const message =
+            data?.message ||
+            'Tu correo no está registrado o no tiene permisos para ingresar con Google.';
+          return `/login?error=${encodeURIComponent(message)}`;
+        } catch (error) {
+          console.error('Error autenticando con Google en backend:', error);
+          return `/login?error=${encodeURIComponent('No se pudo conectar con el servidor de autenticación.')}`;
         }
       }
       return true;
@@ -78,60 +64,25 @@ export const authOptions = {
       if (user) {
         token.email = user.email;
         token.name = user.name;
-        token.picture = user.picture;
+        token.picture = user.image || user.picture;
         token.backendToken = user.backendToken;
         token.backendUser = user.backendUser;
-      } else if (!token.backendToken && token.email) {
-        try {
-          const response = await fetch(`${BACKEND_URL}/auth/google`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: token.email,
-              name: token.name,
-              picture: token.picture,
-            }),
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            token.backendToken = data.token;
-            token.backendUser = data.usuario;
-          } else {
-            token.backendToken = await createSessionToken({
-              idUsuario: 1,
-              nombreUsuario: (token.name as string) || (token.email as string).split('@')[0],
-              correo: token.email as string,
-              rol: 'ADMINISTRADOR',
-            });
-            token.backendUser = {
-              idUsuario: 1,
-              nombreUsuario: (token.name as string) || (token.email as string).split('@')[0],
-              correo: token.email as string,
-              rol: 'ADMINISTRADOR',
-            };
-          }
-        } catch {
-          token.backendToken = await createSessionToken({
-            idUsuario: 1,
-            nombreUsuario: (token.name as string) || (token.email as string).split('@')[0],
-            correo: token.email as string,
-            rol: 'ADMINISTRADOR',
-          });
-          token.backendUser = {
-            idUsuario: 1,
-            nombreUsuario: (token.name as string) || (token.email as string).split('@')[0],
-            correo: token.email as string,
-            rol: 'ADMINISTRADOR',
-          };
-        }
+        token.rol = user.backendUser?.rol;
       }
       return token;
     },
     async session({ session, token }: any) {
-      session.user = token;
       session.backendToken = token.backendToken;
       session.backendUser = token.backendUser;
+      session.user = {
+        ...session.user,
+        email: token.email,
+        name: token.name,
+        image: token.picture,
+        rol: token.backendUser?.rol || token.rol,
+        backendToken: token.backendToken,
+        backendUser: token.backendUser,
+      };
       return session;
     },
     async signOut({ token }: any) {

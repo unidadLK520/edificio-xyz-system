@@ -46,23 +46,29 @@ export async function getSession(): Promise<JWTPayload | null> {
   // Primero intentar con el token del backend (auth_token)
   const token = cookieStore.get('auth_token')?.value
   if (token) {
-    const session = verifySessionToken(token)
+    const session = await verifySessionToken(token)
     if (session) return session
   }
 
-  // Si no hay token del backend, intentar con NextAuth
+  // Si no hay token del backend, intentar con la sesión real de NextAuth (sin rol por defecto)
   try {
-    const nextAuthSession = await getServerSession(authOptions)
-    if (nextAuthSession?.user?.email) {
-      // Crear un payload compatible desde la sesión de NextAuth
+    const nextAuthSession = (await getServerSession(authOptions)) as any
+    const backendToken = nextAuthSession?.backendToken || nextAuthSession?.user?.backendToken
+    if (backendToken) {
+      const verified = await verifySessionToken(backendToken)
+      if (verified) return verified
+    }
+
+    const backendUser = nextAuthSession?.backendUser || nextAuthSession?.user?.backendUser
+    if (backendUser?.idUsuario && backendUser?.rol) {
       return {
-        idUsuario: 1, // ID temporal para usuarios de Google
-        nombreUsuario: nextAuthSession.user.name || 'Usuario',
-        correo: nextAuthSession.user.email,
-        rol: 'ADMINISTRADOR' // Rol por defecto para usuarios de Google
+        idUsuario: backendUser.idUsuario,
+        nombreUsuario: backendUser.nombreUsuario || nextAuthSession?.user?.name || 'Usuario',
+        correo: backendUser.correo || nextAuthSession?.user?.email || '',
+        rol: backendUser.rol,
       }
     }
-  } catch (error) {
+  } catch {
     // Silenciar error en verificación de NextAuth
   }
 

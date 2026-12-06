@@ -17,7 +17,7 @@ export const loginSchema = z.object({
 export const googleAuthSchema = z.object({
   email: z.string().email('Correo inválido'),
   name: z.string().min(1, 'Nombre requerido'),
-  picture: z.string().optional(),
+  picture: z.string().nullable().optional(),
 });
 
 export class AuthController {
@@ -122,7 +122,9 @@ export class AuthController {
         return;
       }
 
-      const authResult = await this.service.googleAuth(result.data);
+      const userAgent = req.headers['user-agent'] as string | undefined;
+      const ip = req.ip || (req.socket.remoteAddress as string | undefined);
+      const authResult = await this.service.googleAuth(result.data, { ip, userAgent });
 
       if (!authResult.success) {
         res.status(401).json({

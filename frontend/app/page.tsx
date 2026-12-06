@@ -1,6 +1,7 @@
 // frontend\app\page.tsx
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
+import { getHomeRouteForRole } from '@/lib/role-routes'
 
 export default async function RootPage() {
   const session = await getSession()
@@ -9,13 +10,5 @@ export default async function RootPage() {
     redirect('/login')
   }
 
-  const rol = (session.rol || '').toUpperCase()
-
-  if (rol.includes('ADMIN')) {
-    redirect('/departamentos')
-  } else if (rol.includes('DIRECTORIO')) {
-    redirect('/reportes')
-  } else {
-    redirect('/mi-cuenta')
-  }
+  redirect(getHomeRouteForRole(session.rol))
 }
