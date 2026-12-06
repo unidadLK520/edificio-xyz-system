@@ -8,14 +8,8 @@ import { signOut } from 'next-auth/react'
  */
 export async function logoutClient(): Promise<void> {
   try {
-    const authToken = document.cookie
-      .split('; ')
-      .find((row) => row.startsWith('auth_token='))
-      ?.split('=')[1]
-
     await fetch('/api/auth/logout', {
       method: 'POST',
-      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
     })
   } catch {
     // Continuar con limpieza local
@@ -24,8 +18,10 @@ export async function logoutClient(): Promise<void> {
   if (typeof window !== 'undefined') {
     document.cookie.split(';').forEach((cookie) => {
       const eqPos = cookie.indexOf('=')
-      const name = eqPos >= 0 ? cookie.slice(0, eqPos) : cookie
-      document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`
+      const name = (eqPos >= 0 ? cookie.slice(0, eqPos) : cookie).trim()
+      if (name) {
+        document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`
+      }
     })
     localStorage.removeItem('auth_token')
     localStorage.removeItem('user_role')

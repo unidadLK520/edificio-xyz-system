@@ -8,6 +8,7 @@ import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { logoutClient } from '@/lib/client-auth'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
@@ -28,10 +29,14 @@ import {
   Landmark,
   FileBarChart,
   Briefcase,
-  ShieldAlert
+  ShieldAlert,
+  FolderOpen,
+  CalendarDays,
+  BarChart3
 } from 'lucide-react'
 
 const ADMIN_NAV_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/usuarios', label: 'Gestión de Usuarios', icon: UserCog },
   { href: '/residentes', label: 'Residentes', icon: Users },
   { href: '/departamentos', label: 'Departamentos e Inventario', icon: Building2 },
@@ -41,25 +46,35 @@ const ADMIN_NAV_LINKS = [
   { href: '/conciliacion-bancaria', label: 'Conciliación Bancaria', icon: Landmark },
   { href: '/personal', label: 'Personal', icon: Users2 },
   { href: '/reportes', label: 'Reportes Financieros', icon: FileBarChart },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
   { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
 ]
 
 const DIRECTORIO_NAV_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const CONSULTA_NAV_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const COPROPIETARIO_LINKS = [
   { href: '/mi-cuenta', label: 'Mi Cuenta y Consultas', icon: Receipt },
   { href: '/reservas', label: 'Reservas de Áreas Comunes', icon: CalendarCheck },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
+  { href: '/documentos', label: 'Documentos del Edificio', icon: FolderOpen },
   { href: '/comunicados', label: 'Comunicados y Avisos', icon: Megaphone }
 ]
 
@@ -67,13 +82,20 @@ export default function CopropietarioLayout({ children }: { children: React.Reac
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [userRole, setUserRole] = useState<string>('COPROPIETARIO')
   const pathname = usePathname()
+  const { data: session } = useSession()
 
   React.useEffect(() => {
+    const sessionRole =
+      (session as any)?.backendUser?.rol || (session as any)?.user?.rol
+    if (sessionRole) {
+      setUserRole(String(sessionRole).toUpperCase())
+      return
+    }
     try {
       const saved = localStorage.getItem('user_role')
       if (saved) setUserRole(saved.toUpperCase())
     } catch {}
-  }, [])
+  }, [session])
 
   const roleUpper = userRole.toUpperCase()
 

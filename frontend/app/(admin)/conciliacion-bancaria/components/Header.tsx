@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2">
           <Scale className="w-3.5 h-3.5" />
-          Auditoría y Conciliación Bancaria US2.4
+          Auditoría y Conciliación Bancaria
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
           Conciliación Bancaria

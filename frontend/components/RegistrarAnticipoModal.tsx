@@ -114,7 +114,7 @@ export default function RegistrarAnticipoModal({
               <h3 className="font-extrabold text-base text-[#262422] dark:text-white">
                 Registrar Pago Anticipado (Bolsa de Crédito)
               </h3>
-              <p className="text-xs text-[#7d776f]">Requerimiento C 5.1 — Disminución automática mensual</p>
+              <p className="text-xs text-[#7d776f]">Disminución automática en cobros mensuales</p>
             </div>
           </div>
           <button

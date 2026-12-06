@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { logoutClient } from '@/lib/client-auth'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
@@ -25,45 +26,66 @@ import {
   Users2,
   UserCog,
   LineChart,
-  Landmark
+  Landmark,
+  CalendarCheck,
+  FolderOpen,
+  CalendarDays,
+  BarChart3
 } from 'lucide-react'
 
 const DIRECTORIO_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const CONSULTA_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const ADMIN_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/usuarios', label: 'Gestión de Usuarios', icon: UserCog },
   { href: '/residentes', label: 'Residentes', icon: Users },
-  { href: '/departamentos', label: 'Departamentos', icon: Building2 },
+  { href: '/departamentos', label: 'Departamentos e Inventario', icon: Building2 },
   { href: '/expensas', label: 'Expensas', icon: Receipt },
   { href: '/egresos', label: 'Ingresos y Egresos', icon: Wallet },
   { href: '/flujo-caja', label: 'Flujo de Caja', icon: LineChart },
   { href: '/conciliacion-bancaria', label: 'Conciliación Bancaria', icon: Landmark },
   { href: '/personal', label: 'Personal', icon: Users2 },
   { href: '/reportes', label: 'Reportes Financieros', icon: FileBarChart },
-  { href: '/comunicados', label: 'Comunicados', icon: Megaphone }
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
+  { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
 ]
 
 export default function DirectorioLayout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [userRole, setUserRole] = useState<string>('DIRECTORIO')
   const pathname = usePathname()
+  const { data: session } = useSession()
 
   React.useEffect(() => {
+    const sessionRole =
+      (session as any)?.backendUser?.rol || (session as any)?.user?.rol
+    if (sessionRole) {
+      setUserRole(String(sessionRole).toUpperCase())
+      return
+    }
     try {
       const saved = localStorage.getItem('user_role')
       if (saved) setUserRole(saved.toUpperCase())
     } catch {}
-  }, [])
+  }, [session])
 
   const roleUpper = userRole.toUpperCase()
   const isAdmin = roleUpper === 'ADMINISTRADOR'

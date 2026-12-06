@@ -151,7 +151,7 @@ export default function ResidentesPage() {
         <div>
           <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-1">
             <Users className="w-3.5 h-3.5" />
-            Padrón de Copropiedad (HU 1.4 & HU 2)
+            Padrón de Copropiedad
           </div>
           <h1 className="text-lg sm:text-2xl font-black text-[#262422] dark:text-white tracking-tight">
             Administración de Residentes y Propietarios
