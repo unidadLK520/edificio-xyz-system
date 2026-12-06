@@ -20,6 +20,7 @@ import {
   ReciboExpensa,
   formatPeriodoEspanol,
 } from '../types'
+import { QrCobroAdminPanel } from './QrCobroAdminPanel'
 
 interface CobrarExpensaModalProps {
   isOpen: boolean
@@ -804,7 +805,21 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                     )}
                   </div>
 
+                  {/* QR DE COBRO */}
+                  {metodo === 'QR' && (
+                    <div className="p-4 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-800/60 border border-[#cec8bc] dark:border-slate-700 space-y-3 text-xs">
+                      <span className="font-bold uppercase tracking-wider text-[11px] text-[#5c5750] dark:text-slate-300 block">
+                        QR DE COBRO
+                      </span>
+                      <QrCobroAdminPanel
+                        proximoPago={proximoPago}
+                        numCuotas={planGuardado?.numCuotas ?? null}
+                      />
+                    </div>
+                  )}
+
                   {/* PASO 2 — Registrar pago recibido */}
+                  {metodo !== 'QR' && (
                   <div
                     className={`p-4 rounded-2xl border space-y-3 text-xs ${
                       planGuardado
@@ -979,6 +994,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                       </form>
                     )}
                   </div>
+                  )}
                 </>
               )}
             </>
