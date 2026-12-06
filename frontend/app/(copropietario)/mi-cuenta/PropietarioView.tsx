@@ -1,4 +1,4 @@
-// frontend\app\(copropietario)\mi-cuenta\PropietarioView.tsx
+// frontend/app/(copropietario)/mi-cuenta/PropietarioView.tsx
 import { UnidadPropietarioItem } from './types'
 import { PropietarioHeader } from './PropietarioHeader'
 import { PropietarioSummary } from './PropietarioSummary'
@@ -13,7 +13,11 @@ interface PropietarioViewProps {
 export function PropietarioView({ unidades, onVerExtracto, onAbrirQrModal }: PropietarioViewProps) {
   return (
     <>
-      <PropietarioHeader onVerExtracto={onVerExtracto} onAbrirQrModal={onAbrirQrModal} />
+      <PropietarioHeader
+        unidades={unidades}
+        onVerExtracto={onVerExtracto}
+        onAbrirQrModal={onAbrirQrModal}
+      />
 
       <PropietarioSummary unidades={unidades} />
 

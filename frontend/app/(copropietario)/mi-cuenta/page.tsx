@@ -14,7 +14,6 @@ import { PaymentModal } from './modals/PaymentModal'
 import { QRModal } from './modals/QRModal'
 import { ReceiptModal } from './modals/ReceiptModal'
 import { ExtractoModal } from './modals/ExtractoModal'
-import { UNIDADES_PROPIETARIO_JUAN_PEREZ } from './constants'
 import { RolPerspectiva, ExpensaResidenteItem } from './types'
 
 export default function MiCuentaPage() {
@@ -40,6 +39,10 @@ export default function MiCuentaPage() {
   const {
     expensas,
     setExpensas,
+    unidades,
+    unidadActiva,
+    qrInfo,
+    usandoDatosReales,
     selectedReceipt,
     setSelectedReceipt,
     paymentSuccessMsg,
@@ -97,6 +100,8 @@ export default function MiCuentaPage() {
       {rolPerspectiva === 'INQUILINO' && (
         <InquilinoView
           expensas={expensas}
+          unidadActiva={unidadActiva}
+          usandoDatosReales={usandoDatosReales}
           totalDeuda={totalDeuda}
           onVerExtracto={handleVerExtracto}
           onAbrirQrSimulador={handleAbrirQrSimulador}
@@ -109,7 +114,7 @@ export default function MiCuentaPage() {
 
       {rolPerspectiva === 'PROPIETARIO' && (
         <PropietarioView
-          unidades={UNIDADES_PROPIETARIO_JUAN_PEREZ}
+          unidades={unidades}
           onVerExtracto={handleVerExtracto}
           onAbrirQrModal={() => setIsQRModalOpen(true)}
         />
@@ -124,7 +129,12 @@ export default function MiCuentaPage() {
         onFormChange={setPaymentForm}
       />
 
-      <QRModal isOpen={isQRModalOpen} onCerrar={() => setIsQRModalOpen(false)} />
+      <QRModal
+        isOpen={isQRModalOpen}
+        onCerrar={() => setIsQRModalOpen(false)}
+        qrInfo={qrInfo}
+        deptoNumero={unidadActiva?.numero || 'Dpto'}
+      />
 
       <ReceiptModal
         isOpen={Boolean(selectedReceipt)}
