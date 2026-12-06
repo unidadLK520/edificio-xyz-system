@@ -24,6 +24,7 @@ export interface NuevoEventoForm {
   fecha: string
   hora: string
   categoria: CategoriaEventoAgenda
+  tipoMantenimiento?: 'PREVENTIVO' | 'CORRECTIVO' | ''
   descripcion: string
   responsable: string
 }

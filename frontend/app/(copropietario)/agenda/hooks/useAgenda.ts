@@ -1,10 +1,10 @@
 // frontend/app/(copropietario)/agenda/hooks/useAgenda.ts
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useSession } from 'next-auth/react'
 import { apiFetch } from '@/lib/api'
+import { normalizeRole } from '@/lib/role-routes'
 import { INITIAL_RESERVATIONS } from '../../reservas/constants'
 import { AgendaEvento, CategoriaEventoAgenda, NuevoEventoForm } from '../types'
-
-const STORAGE_KEY_AGENDA = 'edificio_xyz_agenda_manual_v1'
 
 function toYMD(dateInput: Date | string): string {
   if (typeof dateInput === 'string') {
@@ -21,6 +21,7 @@ function toYMD(dateInput: Date | string): string {
 
 export function useAgenda() {
   const hoy = useMemo(() => new Date(), [])
+  const { data: session } = useSession()
   const [currentYear, setCurrentYear] = useState<number>(hoy.getFullYear())
   const [currentMonth, setCurrentMonth] = useState<number>(hoy.getMonth()) // 0-11
   const [selectedDate, setSelectedDate] = useState<string>(toYMD(hoy))
@@ -38,53 +39,26 @@ export function useAgenda() {
     fecha: toYMD(hoy),
     hora: '09:00',
     categoria: 'MANTENIMIENTO',
+    tipoMantenimiento: '',
     descripcion: '',
     responsable: 'Administración',
   })
 
   useEffect(() => {
+    const sessionRole =
+      (session as { backendUser?: { rol?: string }; user?: { rol?: string } } | null)?.backendUser?.rol ||
+      (session as { user?: { rol?: string } } | null)?.user?.rol
+    if (sessionRole) {
+      setUserRole(normalizeRole(sessionRole))
+      return
+    }
     if (typeof window !== 'undefined') {
-      const savedRole = localStorage.getItem('user_role')
-      if (savedRole) setUserRole(savedRole.toUpperCase())
-
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_AGENDA)
-        if (raw) {
-          const parsed = JSON.parse(raw)
-          if (Array.isArray(parsed)) setManualEventos(parsed)
-        } else {
-          const mm = String(hoy.getMonth() + 1).padStart(2, '0')
-          const yyyy = hoy.getFullYear()
-          const seed: AgendaEvento[] = [
-            {
-              id: 'AG-SEED-1',
-              titulo: 'Mantenimiento Preventivo de Ascensores',
-              fecha: `${yyyy}-${mm}-12`,
-              hora: '09:00 - 12:00',
-              categoria: 'MANTENIMIENTO',
-              descripcion: 'Revisión técnica mensual de cabina, cables y sensores de emergencia.',
-              responsable: 'Técnico de Mantenimiento',
-              origen: 'MANUAL',
-              estado: 'Programado',
-            },
-            {
-              id: 'AG-SEED-2',
-              titulo: 'Asamblea Ordinaria de Copropietarios',
-              fecha: `${yyyy}-${mm}-18`,
-              hora: '19:30',
-              categoria: 'ASAMBLEA',
-              descripcion: 'Presentación de balance mensual, ejecución de presupuesto y acuerdos.',
-              responsable: 'Directorio & Administración',
-              origen: 'MANUAL',
-              estado: 'Convocada',
-            },
-          ]
-          setManualEventos(seed)
-          localStorage.setItem(STORAGE_KEY_AGENDA, JSON.stringify(seed))
-        }
+        const savedRole = localStorage.getItem('user_role')
+        if (savedRole) setUserRole(normalizeRole(savedRole))
       } catch {}
     }
-  }, [hoy])
+  }, [session])
 
   const puedeEditarAgenda = userRole === 'ADMINISTRADOR' || userRole === 'DIRECTORIO'
 
@@ -110,11 +84,24 @@ export function useAgenda() {
     })
 
     try {
-      const [resMora, resExp, resCom] = await Promise.allSettled([
+      const mm = String(currentMonth + 1).padStart(2, '0')
+      const ultimoDia = String(new Date(currentYear, currentMonth + 1, 0).getDate()).padStart(2, '0')
+      const desde = `${currentYear}-${mm}-01`
+      const hasta = `${currentYear}-${mm}-${ultimoDia}`
+
+      const [resMora, resExp, resCom, resAgenda] = await Promise.allSettled([
         apiFetch('/api/v1/expensas/reglas-mora'),
         apiFetch('/api/v1/expensas?limit=100'),
         apiFetch('/api/v1/comunicados?limit=30'),
+        apiFetch(`/api/v1/agenda?desde=${desde}&hasta=${hasta}`),
       ])
+
+      if (resAgenda.status === 'fulfilled' && resAgenda.value.ok) {
+        const jsonA = await resAgenda.value.json().catch(() => ({}))
+        setManualEventos(Array.isArray(jsonA.data) ? jsonA.data : [])
+      } else {
+        setManualEventos([])
+      }
 
       // 2. Regla de mora / ciclo mensual
       if (resMora.status === 'fulfilled' && resMora.value.ok) {
@@ -249,42 +236,102 @@ export function useAgenda() {
     setSelectedDate(toYMD(now))
   }
 
-  const handleCrearEvento = (e: React.FormEvent) => {
+  const handleCrearEvento = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    if (!form.titulo.trim() || !form.fecha) return
-
-    const nuevo: AgendaEvento = {
-      id: `AG-${Date.now()}`,
-      titulo: form.titulo.trim(),
-      fecha: form.fecha,
-      hora: form.hora || '09:00',
-      categoria: form.categoria,
-      descripcion: form.descripcion.trim(),
-      responsable: form.responsable.trim() || 'Administración',
-      origen: 'MANUAL',
-      estado: 'Programado',
+    const titulo = form.titulo.trim()
+    if (!titulo || !form.fecha) {
+      throw new Error('El título y la fecha son obligatorios')
     }
 
-    const updated = [nuevo, ...manualEventos]
-    setManualEventos(updated)
-    try {
-      localStorage.setItem(STORAGE_KEY_AGENDA, JSON.stringify(updated))
-    } catch {}
-    setSelectedDate(nuevo.fecha)
+    if (form.categoria === 'MANTENIMIENTO') {
+      if (!form.tipoMantenimiento) {
+        throw new Error('Debes seleccionar el tipo de mantenimiento (Preventivo o Correctivo)')
+      }
+
+      const payload: {
+        titulo: string
+        tipo: 'PREVENTIVO' | 'CORRECTIVO'
+        fechaProgramada: string
+        ubicacionTipo: 'AREA_COMUN'
+        hora?: string
+        descripcion?: string
+        responsable?: string
+      } = {
+        titulo,
+        tipo: form.tipoMantenimiento,
+        fechaProgramada: form.fecha,
+        ubicacionTipo: 'AREA_COMUN',
+      }
+      if (form.hora.trim()) payload.hora = form.hora.trim()
+      if (form.descripcion.trim()) payload.descripcion = form.descripcion.trim()
+      if (form.responsable.trim()) payload.responsable = form.responsable.trim()
+
+      const res = await apiFetch('/api/v1/mantenimientos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'No se pudo registrar el mantenimiento')
+      }
+    } else {
+      const payload: {
+        titulo: string
+        fecha: string
+        categoria: 'ASAMBLEA'
+        hora?: string
+        descripcion?: string
+        responsable?: string
+      } = {
+        titulo,
+        fecha: form.fecha,
+        categoria: 'ASAMBLEA',
+      }
+      if (form.hora.trim()) payload.hora = form.hora.trim()
+      if (form.descripcion.trim()) payload.descripcion = form.descripcion.trim()
+      if (form.responsable.trim()) payload.responsable = form.responsable.trim()
+
+      const res = await apiFetch('/api/v1/agenda', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data?.message || data?.error || 'No se pudo registrar el evento')
+      }
+    }
+
+    setSelectedDate(form.fecha)
     setIsModalOpen(false)
-    setForm((p) => ({ ...p, titulo: '', descripcion: '' }))
-    setToastMsg(`Evento "${nuevo.titulo}" agregado al calendario.`)
+    setForm((p) => ({ ...p, titulo: '', descripcion: '', tipoMantenimiento: '' }))
+    await cargarEventosSistema()
+    setToastMsg(`Evento "${titulo}" agregado al calendario.`)
     setTimeout(() => setToastMsg(null), 4000)
   }
 
-  const handleEliminarEventoManual = (id: string) => {
-    const updated = manualEventos.filter((e) => e.id !== id)
-    setManualEventos(updated)
+  const handleEliminarEventoManual = async (id: string): Promise<void> => {
+    if (!id.startsWith('evento-')) return
+    const idEvento = id.replace(/^evento-/, '')
     try {
-      localStorage.setItem(STORAGE_KEY_AGENDA, JSON.stringify(updated))
-    } catch {}
-    setToastMsg('Evento eliminado de la agenda.')
-    setTimeout(() => setToastMsg(null), 3500)
+      const res = await apiFetch(`/api/v1/agenda/${idEvento}`, {
+        method: 'DELETE',
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setToastMsg(data?.message || data?.error || 'No se pudo eliminar el evento.')
+        setTimeout(() => setToastMsg(null), 4000)
+        return
+      }
+      await cargarEventosSistema()
+      setToastMsg('Evento eliminado de la agenda.')
+      setTimeout(() => setToastMsg(null), 3500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error de conexión al eliminar el evento.'
+      setToastMsg(msg)
+      setTimeout(() => setToastMsg(null), 4000)
+    }
   }
 
   return {

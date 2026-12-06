@@ -65,7 +65,7 @@ export const AgendaEventsList: React.FC<AgendaEventsListProps> = ({
                     >
                       {meta.label}
                     </span>
-                    {puedeEditarAgenda && ev.origen === 'MANUAL' && (
+                    {puedeEditarAgenda && ev.origen === 'MANUAL' && ev.id.startsWith('evento-') && (
                       <button
                         type="button"
                         onClick={() => onDeleteManual(ev.id)}

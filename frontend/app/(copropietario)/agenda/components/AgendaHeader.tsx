@@ -49,7 +49,7 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
             <span>Sincronizar</span>
           </button>
 
-          {puedeEditarAgenda && (
+          {puedeEditarAgenda ? (
             <button
               type="button"
               onClick={onOpenModal}
@@ -58,6 +58,10 @@ export const AgendaHeader: React.FC<AgendaHeaderProps> = ({
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Agendar Evento</span>
             </button>
+          ) : (
+            <span className="text-[11px] font-medium text-[#7d776f] dark:text-slate-400">
+              Solo la administración agenda eventos
+            </span>
           )}
         </div>
       </div>
