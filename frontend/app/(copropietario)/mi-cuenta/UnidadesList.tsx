@@ -73,7 +73,7 @@ export function UnidadesList({ unidades }: UnidadesListProps) {
                       : 'text-amber-700 dark:text-amber-400'
                   }`}
                 >
-                  {u.estadoExpensa} (Octubre 2026)
+                  {u.estadoExpensa} {u.ultimoPeriodo ? `(${u.ultimoPeriodo})` : ''}
                 </span>
               </div>
             </div>

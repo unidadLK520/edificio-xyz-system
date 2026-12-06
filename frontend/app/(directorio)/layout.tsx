@@ -30,7 +30,8 @@ import {
   CalendarCheck,
   FolderOpen,
   CalendarDays,
-  BarChart3
+  BarChart3,
+  AlertTriangle
 } from 'lucide-react'
 
 const DIRECTORIO_LINKS = [
@@ -39,7 +40,8 @@ const DIRECTORIO_LINKS = [
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
   { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
-  { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
+  { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle }
 ]
 
 const CONSULTA_LINKS = [
@@ -65,7 +67,8 @@ const ADMIN_LINKS = [
   { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
-  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle }
 ]
 
 export default function DirectorioLayout({ children }: { children: React.ReactNode }) {

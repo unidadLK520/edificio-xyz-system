@@ -45,7 +45,7 @@ export function PropietarioSummary({ unidades }: PropietarioSummaryProps) {
           Bs. {totalExpensaMensual.toFixed(2)}
         </div>
         <p className="text-xs text-[#7d776f] mt-1">
-          Bs. {(totalExpensaMensual / unidades.length).toFixed(2)}/mes por c/u (las unidades vacías generan expensa obligatoria)
+          Bs. {(unidades.length > 0 ? totalExpensaMensual / unidades.length : 0).toFixed(2)}/mes por c/u (las unidades vacías generan expensa obligatoria)
         </p>
       </div>
     </div>
