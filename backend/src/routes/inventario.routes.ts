@@ -15,7 +15,7 @@ inventarioRouter.get(
   authorizeRoles('Administrador', 'Directorio'),
   async (_req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const [deptosGroup, parqueosGroup, parqueosAsignados, baulerasGroup, baulerasAsignadas] =
+      const [deptosGroup, parqueosGroup, baulerasGroup] =
         await Promise.all([
           prisma.departamento.groupBy({
             by: ['estado'],
@@ -25,15 +25,9 @@ inventarioRouter.get(
             by: ['estado'],
             _count: { _all: true },
           }),
-          prisma.parqueo.count({
-            where: { idDepartamento: { not: null } },
-          }),
           prisma.baulera.groupBy({
             by: ['estado'],
             _count: { _all: true },
-          }),
-          prisma.baulera.count({
-            where: { idDepartamento: { not: null } },
           }),
         ]);
 
@@ -47,21 +41,13 @@ inventarioRouter.get(
       };
 
       const departamentos = mapearGrupo(deptosGroup);
-      const parqueosBase = mapearGrupo(parqueosGroup);
-      const baulerasBase = mapearGrupo(baulerasGroup);
+      const parqueos = mapearGrupo(parqueosGroup);
+      const bauleras = mapearGrupo(baulerasGroup);
 
       res.json({
         departamentos,
-        parqueos: {
-          total: parqueosBase.total,
-          asignados: parqueosAsignados,
-          porEstado: parqueosBase.porEstado,
-        },
-        bauleras: {
-          total: baulerasBase.total,
-          asignados: baulerasAsignadas,
-          porEstado: baulerasBase.porEstado,
-        },
+        parqueos,
+        bauleras,
         generadoEn: new Date().toISOString(),
       });
     } catch (err) {
