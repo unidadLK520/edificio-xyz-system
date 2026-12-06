@@ -26,6 +26,7 @@ import { reportesRouter } from './reportes.routes';
 import { documentosRouter } from './documentos.routes';
 import { mantenimientosRouter } from './mantenimientos.routes';
 import { inventarioRouter } from './inventario.routes';
+import { agendaRouter } from './agenda.routes';
 
 export const router: IRouter = Router();
 
@@ -56,6 +57,7 @@ router.use('/reportes', reportesRouter);
 router.use('/documentos', documentosRouter);
 router.use('/mantenimientos', mantenimientosRouter);
 router.use('/inventario', inventarioRouter);
+router.use('/agenda', agendaRouter);
 
 
 
