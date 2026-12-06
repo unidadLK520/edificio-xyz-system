@@ -27,6 +27,7 @@ import { documentosRouter } from './documentos.routes';
 import { mantenimientosRouter } from './mantenimientos.routes';
 import { inventarioRouter } from './inventario.routes';
 import { agendaRouter } from './agenda.routes';
+import { miCuentaRouter } from './mi-cuenta.routes';
 
 export const router: IRouter = Router();
 
@@ -58,6 +59,7 @@ router.use('/documentos', documentosRouter);
 router.use('/mantenimientos', mantenimientosRouter);
 router.use('/inventario', inventarioRouter);
 router.use('/agenda', agendaRouter);
+router.use('/mi-cuenta', miCuentaRouter);
 
 
 

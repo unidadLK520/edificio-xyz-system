@@ -1953,7 +1953,7 @@ class ErrorNegocio extends Error {
 }
 
 // Helper para registrar el ingreso contable y su destino (banco / caja)
-async function registrarIngresoContableDePago(
+export async function registrarIngresoContableDePago(
   tx: Prisma.TransactionClient,
   params: {
     idPago: number;
