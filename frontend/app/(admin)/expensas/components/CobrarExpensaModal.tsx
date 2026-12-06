@@ -227,7 +227,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
     const esEditable = planResp?.editable !== false
 
     const metodoLegible = (m: 'QR' | 'TRANSFERENCIA' | 'EFECTIVO') =>
-      m === 'TRANSFERENCIA' ? 'Transferencia bancaria' : m === 'QR' ? 'QR' : 'Efectivo'
+      m === 'TRANSFERENCIA' ? 'Transferencia' : m === 'QR' ? 'QR' : 'Efectivo'
 
     const resumenPlan = (
       mod: 'TOTAL' | 'CUOTAS',
@@ -258,7 +258,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
         return 'La cantidad de cuotas debe ser un entero entre 2 y 24'
       }
       if (metodo === 'TRANSFERENCIA' && !idCuenta) {
-        return 'Selecciona la cuenta bancaria que recibe la transferencia'
+        return 'Selecciona la cuenta de cobro que recibe la transferencia'
       }
       return null
     })()
@@ -664,7 +664,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                               }`}
                             >
                               <CreditCard className="w-3.5 h-3.5" />
-                              Transferencia bancaria
+                              Transferencia
                             </button>
                             <button
                               type="button"
@@ -699,11 +699,11 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                           </div>
                         </div>
 
-                        {/* Cuenta bancaria si es Transferencia */}
+                        {/* Cuenta de cobro si es Transferencia */}
                         {metodo === 'TRANSFERENCIA' && (
                           <div>
                             <label className="block font-bold text-[#262422] dark:text-white mb-1">
-                              Cuenta bancaria destino *
+                              Cuenta de cobro destino *
                             </label>
                             <select
                               value={idCuenta}
@@ -716,7 +716,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                               <option value="">Selecciona una cuenta</option>
                               {cuentas.map((c) => (
                                 <option key={`cta-${c.idCuenta}`} value={c.idCuenta}>
-                                  {c.banco} — {c.numeroCuenta}
+                                  {c.numeroCuenta}
                                 </option>
                               ))}
                             </select>
@@ -830,7 +830,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                             Cuenta de cobro:{' '}
                           </span>
                           <span className="font-bold">
-                            {planGuardado.cuenta.banco} — {planGuardado.cuenta.numeroCuenta}
+                            {planGuardado.cuenta.numeroCuenta}
                           </span>
                         </div>
                       )}
@@ -899,7 +899,7 @@ export const CobrarExpensaModal: React.FC<CobrarExpensaModalProps> = React.memo(
                               Cuenta destino:{' '}
                             </span>
                             <span className="font-bold">
-                              {planGuardado.cuenta.banco} — {planGuardado.cuenta.numeroCuenta}
+                              {planGuardado.cuenta.numeroCuenta}
                             </span>
                           </div>
                         )}

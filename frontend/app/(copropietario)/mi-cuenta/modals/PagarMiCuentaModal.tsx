@@ -294,9 +294,6 @@ export const PagarMiCuentaModal: React.FC<PagarMiCuentaModalProps> = React.memo(
                         Cuenta de cobro destino
                       </span>
                       <div className="text-[#5c5750] dark:text-slate-300 space-y-0.5">
-                        <div>
-                          <span className="font-semibold">Entidad:</span> {datosPago.cuenta.banco}
-                        </div>
                         <div className="font-mono">
                           <span className="font-semibold font-sans">N.º de cuenta:</span>{' '}
                           {datosPago.cuenta.numeroCuenta}
