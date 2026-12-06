@@ -80,13 +80,14 @@ const pagoCopropietarioSchema = z
       .min(4, 'El N.º de comprobante de QR debe tener al menos 4 caracteres')
       .max(100, 'El N.º de comprobante de QR no puede exceder 100 caracteres'),
     comprobanteUrl: z
-      .string()
-      .max(2000000)
+      .string({ required_error: 'El comprobante de QR es obligatorio' })
+      .trim()
+      .min(1, 'El comprobante de QR es obligatorio')
+      .max(2000000, 'El comprobante de QR no puede superar el tamaño máximo permitido')
       .refine(
         (v) => v.length <= 500 || /^data:image\/(png|jpeg|webp);base64,/.test(v),
         'El comprobante de QR debe ser una imagen PNG, JPG o WebP'
-      )
-      .optional(),
+      ),
   })
   .strict();
 
@@ -202,6 +203,111 @@ miCuentaRouter.get('/', async (req: AuthRequest, res: Response, next: NextFuncti
     responderError(err, res, next);
   }
 });
+
+// ── GET /api/v1/mi-cuenta/:idExpensa/datos-pago ──────────────────────────────
+// Datos de pago para una expensa del copropietario: próximo pago, QR de cobro y cuenta de cobro del plan
+miCuentaRouter.get(
+  '/:idExpensa/datos-pago',
+  async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const idExpensa = parseInt(req.params.idExpensa, 10);
+      if (isNaN(idExpensa) || idExpensa <= 0) {
+        res.status(400).json({ error: 'Bad Request', message: 'ID de expensa inválido' });
+        return;
+      }
+
+      const idUsuario = req.user?.idUsuario;
+      if (!idUsuario) {
+        res.status(401).json({ error: 'Unauthorized', message: 'Usuario no autenticado' });
+        return;
+      }
+
+      const { idsDepartamento } = await obtenerDepartamentosUsuario(idUsuario);
+      if (idsDepartamento.length === 0) {
+        res.status(404).json({ error: 'Not Found', message: 'Expensa no encontrada' });
+        return;
+      }
+
+      const fechaReferenciaStr = hoyLaPaz();
+
+      const [expensa, reglaActiva, filasQr] = await Promise.all([
+        prisma.expensa.findUnique({
+          where: { idExpensa },
+          include: {
+            pagos: { where: { anulado: false }, omit: { comprobanteUrl: true } },
+            aplicacionesAnticipos: { include: { pago: { omit: { comprobanteUrl: true } } } },
+            planCobro: {
+              include: {
+                cuenta: {
+                  select: {
+                    idCuenta: true,
+                    banco: true,
+                    numeroCuenta: true,
+                    tipoCuenta: true,
+                  },
+                },
+              },
+            },
+          },
+        }),
+        prisma.reglaMora.findFirst({
+          where: { activa: true },
+          orderBy: { fechaCreacion: 'desc' },
+        }),
+        prisma.configuracionGlobal.findMany({
+          where: { clave: { in: ['qr_cobro_imagen', 'qr_cobro_vigente_hasta', 'qr_cobro_id_cuenta'] } },
+        }),
+      ]);
+
+      if (!expensa || !idsDepartamento.includes(expensa.idDepartamento)) {
+        res.status(404).json({ error: 'Not Found', message: 'Expensa no encontrada' });
+        return;
+      }
+
+      const proximoPago = calcularProximoPago({
+        expensa,
+        reglaMora: reglaActiva,
+        fechaReferencia: fechaReferenciaStr,
+      });
+
+      const imagenQr = filasQr.find((f) => f.clave === 'qr_cobro_imagen')?.valor ?? null;
+      const vigenteHasta = filasQr.find((f) => f.clave === 'qr_cobro_vigente_hasta')?.valor || null;
+      const rawCuentaQr = filasQr.find((f) => f.clave === 'qr_cobro_id_cuenta')?.valor;
+      const parsedCuentaQr = rawCuentaQr ? parseInt(rawCuentaQr, 10) : null;
+      const idCuentaQr =
+        parsedCuentaQr && Number.isInteger(parsedCuentaQr) && parsedCuentaQr > 0 ? parsedCuentaQr : null;
+
+      const qr =
+        imagenQr && imagenQr.trim().length > 0
+          ? {
+              imagen: imagenQr,
+              vigenteHasta,
+              idCuenta: idCuentaQr,
+              vencido: vigenteHasta !== null && vigenteHasta < fechaReferenciaStr,
+            }
+          : null;
+
+      const cuenta = expensa.planCobro?.cuenta
+        ? {
+            idCuenta: expensa.planCobro.cuenta.idCuenta,
+            banco: expensa.planCobro.cuenta.banco,
+            numeroCuenta: expensa.planCobro.cuenta.numeroCuenta,
+            tipoCuenta: expensa.planCobro.cuenta.tipoCuenta,
+          }
+        : null;
+
+      res.json({
+        data: {
+          proximoPago,
+          qr,
+          cuenta,
+        },
+      });
+    } catch (err) {
+      responderError(err, res, next);
+    }
+  }
+);
 
 // ── GET /api/v1/mi-cuenta/:idExpensa ─────────────────────────────────────────
 // Detalle de expensa del copropietario con plan y cuotas, pagos, anticipos aplicados y próximo pago
@@ -747,22 +853,31 @@ miCuentaRouter.post(
 
       let qrIdCuenta: number | null = null;
       if (metodo === 'QR') {
-        const confCuenta = await prisma.configuracionGlobal.findUnique({
-          where: { clave: 'qr_cobro_id_cuenta' },
+        const filasQr = await prisma.configuracionGlobal.findMany({
+          where: { clave: { in: ['qr_cobro_imagen', 'qr_cobro_id_cuenta'] } },
         });
-        const idC = confCuenta?.valor ? parseInt(confCuenta.valor, 10) : null;
+        const valorQr = filasQr.find((f) => f.clave === 'qr_cobro_imagen')?.valor;
+        if (!valorQr || valorQr.trim().length === 0) {
+          res.status(409).json({
+            error: 'Conflict',
+            message: 'El QR de cobro no está configurado',
+          });
+          return;
+        }
+        const rawCuentaQr = filasQr.find((f) => f.clave === 'qr_cobro_id_cuenta')?.valor;
+        const idC = rawCuentaQr ? parseInt(rawCuentaQr, 10) : null;
         if (!idC || !Number.isInteger(idC) || idC <= 0) {
-          res.status(400).json({
-            error: 'Bad Request',
-            message: 'Falta configurar la cuenta que recibe el QR de cobro',
+          res.status(409).json({
+            error: 'Conflict',
+            message: 'El QR de cobro no está configurado',
           });
           return;
         }
         const cuentaExiste = await prisma.cuentaBancaria.findUnique({ where: { idCuenta: idC } });
         if (!cuentaExiste) {
-          res.status(400).json({
-            error: 'Bad Request',
-            message: 'La cuenta configurada para el QR de cobro no existe',
+          res.status(409).json({
+            error: 'Conflict',
+            message: 'El QR de cobro no está configurado',
           });
           return;
         }
@@ -800,6 +915,14 @@ miCuentaRouter.post(
 
         if (!expensa || !idsDepartamento.includes(expensa.idDepartamento)) {
           throw new ErrorNegocio(404, 'Not Found', 'Expensa no encontrada');
+        }
+
+        if (metodo === 'Transferencia' && !expensa.planCobro?.idCuenta) {
+          throw new ErrorNegocio(
+            409,
+            'Conflict',
+            'La expensa no tiene una cuenta de cobro asignada para transferencia'
+          );
         }
 
         const pagoExistenteRef = await tx.pago.findFirst({
