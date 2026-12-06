@@ -149,31 +149,31 @@ export function PersonalView() {
       </div>
 
       {/* ── Tabs ──────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 border-b border-[#cec8bc] dark:border-slate-800 pb-2">
+      <div className="flex items-center gap-2 border-b border-[#cec8bc] dark:border-slate-800 pb-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('planilla')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'planilla'
               ? 'bg-blue-700 text-white shadow-md shadow-blue-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <Users2 className="w-4 h-4" />
+          <Users2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           <span>Planilla de Personal</span>
           <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/20 dark:bg-white/10">{empleados.length}</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('pagos')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeTab === 'pagos'
               ? 'bg-blue-700 text-white shadow-md shadow-blue-900/20'
               : 'bg-[#ede9e1] dark:bg-slate-900 text-[#66615b] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white border border-[#cec8bc] dark:border-slate-800'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          <span>Historial Pagos Empleados</span>
+          <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span>Historial Pagos</span>
           <span className="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/20 dark:bg-white/10">{totalPagosRealizados}</span>
         </button>
       </div>
@@ -251,7 +251,46 @@ export function PersonalView() {
 
           {/* Tabla de planilla */}
           <div className="rounded-2xl bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
+            {/* Tarjetas Móvil Planilla */}
+            <div className="block md:hidden divide-y divide-[#cec8bc]/60 dark:divide-slate-800 text-xs">
+              {isLoading ? (
+                <div className="py-10 text-center text-[#7d776f]">Cargando planilla...</div>
+              ) : personalFiltrado.length === 0 ? (
+                <div className="py-10 text-center text-[#7d776f]">No se encontraron colaboradores.</div>
+              ) : (
+                personalFiltrado.map(p => (
+                  <div key={`mob-emp-${p.idEmpleado}`} className="p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-[#262422] dark:text-white truncate">{p.nombres} {p.apellidos}</div>
+                        <div className="text-[11px] font-mono text-[#7d776f]">CI: {p.ci} · {p.cargo || 'General'}</div>
+                      </div>
+                      <EstadoBadge activo={p.activo} />
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#7d776f]">Salario Base:</span>
+                      <span className="font-mono font-bold text-emerald-800 dark:text-emerald-400">Bs. {Number(p.salarioBase).toFixed(2)}</span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1.5 border-t border-[#cec8bc]/40 dark:border-slate-800">
+                      <button onClick={() => handleOpenPagoModal(p)} className="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <CreditCard className="w-3 h-3" />Pagar
+                      </button>
+                      <button onClick={() => handleOpenConceptosModal(p)} className="px-2 py-1 bg-purple-700 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Sparkles className="w-3 h-3" />Conceptos
+                      </button>
+                      <button onClick={() => handleVerDetalleEmpleado(p)} className="p-1.5 rounded-lg bg-[#dfd9ce] dark:bg-slate-800 text-[#262422] dark:text-white cursor-pointer" title="Ver Ficha">
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => handleOpenEditModal(p)} className="p-1.5 rounded-lg text-blue-700 dark:text-blue-400 cursor-pointer" title="Editar">
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#cec8bc] dark:border-slate-800 bg-[#e3ded4] dark:bg-slate-950/60 text-[11px] font-bold uppercase tracking-wider text-[#5c5750] dark:text-slate-400">
@@ -415,7 +454,40 @@ export function PersonalView() {
 
           {/* Tabla de pagos */}
           <div className="rounded-2xl bg-[#ede9e1] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
+            {/* Tarjetas Móvil Pagos */}
+            <div className="block md:hidden divide-y divide-[#cec8bc]/60 dark:divide-slate-800 text-xs">
+              {isLoadingPagos ? (
+                <div className="py-10 text-center text-[#7d776f]">Cargando historial de pagos...</div>
+              ) : pagosFiltrados.length === 0 ? (
+                <div className="py-10 text-center text-[#7d776f]">No se encontraron pagos registrados.</div>
+              ) : (
+                pagosFiltrados.map(p => {
+                  const liquido = p.salarioPagado + p.bonificaciones - p.anticipos - p.descuentos
+                  return (
+                    <div key={`mob-pago-${p.idPagoEmpleado}`} className="p-3.5 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-[#262422] dark:text-white">{p.periodo}</span>
+                        <span className="font-mono font-black text-sm text-emerald-800 dark:text-emerald-400">Bs. {liquido.toFixed(2)}</span>
+                      </div>
+                      <div className="font-bold text-[#262422] dark:text-white">
+                        {p.empleado ? `${p.empleado.nombres} ${p.empleado.apellidos}` : `Empleado #${p.idEmpleado}`}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[#7d776f]">
+                        <span>Base: Bs. {p.salarioPagado.toFixed(2)}</span>
+                        <button
+                          onClick={() => setSelectedBoletaPago(p)}
+                          className="px-2.5 py-1 bg-blue-700 text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <FileText className="w-3 h-3" />Boleta
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[#cec8bc] dark:border-slate-800 bg-[#e3ded4] dark:bg-slate-950/60 text-[11px] font-bold uppercase tracking-wider text-[#5c5750] dark:text-slate-400">

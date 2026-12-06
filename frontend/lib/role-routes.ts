@@ -41,4 +41,4 @@ export const ADMIN_ONLY_PREFIXES = [
   '/personal',
 ]
 
-export const DIRECTORIO_PREFIXES = ['/reportes', '/auditoria']
+export const DIRECTORIO_PREFIXES = ['/reportes', '/auditoria', '/indicadores']

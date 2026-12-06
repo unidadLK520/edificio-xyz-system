@@ -26,32 +26,46 @@ import {
   Users2,
   UserCog,
   LineChart,
-  Landmark
+  Landmark,
+  CalendarCheck,
+  FolderOpen,
+  CalendarDays,
+  BarChart3
 } from 'lucide-react'
 
 const DIRECTORIO_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const CONSULTA_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/reportes', label: 'Reportes y Finanzas', icon: FileBarChart },
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
 ]
 
 const ADMIN_LINKS = [
+  { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
   { href: '/usuarios', label: 'Gestión de Usuarios', icon: UserCog },
   { href: '/residentes', label: 'Residentes', icon: Users },
-  { href: '/departamentos', label: 'Departamentos', icon: Building2 },
+  { href: '/departamentos', label: 'Departamentos e Inventario', icon: Building2 },
   { href: '/expensas', label: 'Expensas', icon: Receipt },
   { href: '/egresos', label: 'Ingresos y Egresos', icon: Wallet },
   { href: '/flujo-caja', label: 'Flujo de Caja', icon: LineChart },
   { href: '/conciliacion-bancaria', label: 'Conciliación Bancaria', icon: Landmark },
   { href: '/personal', label: 'Personal', icon: Users2 },
   { href: '/reportes', label: 'Reportes Financieros', icon: FileBarChart },
-  { href: '/comunicados', label: 'Comunicados', icon: Megaphone }
+  { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
+  { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
+  { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
 ]
 
 export default function DirectorioLayout({ children }: { children: React.ReactNode }) {

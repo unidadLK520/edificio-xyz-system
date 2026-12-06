@@ -26,7 +26,7 @@ export const EgresosHeader: React.FC<EgresosHeaderProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2">
             <Tag className="w-3.5 h-3.5" />
-            Control de Finanzas del Edificio &bull; HU05
+            Control de Finanzas del Edificio
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">
             Ingresos y Egresos
