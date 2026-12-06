@@ -615,3 +615,43 @@ model PlanCobroExpensa {
   @@map("planes_cobro_expensa")
   @@schema("edificio")
 }
+
+model AgendaEvento {
+  idEvento          Int      @id @default(autoincrement()) @map("id_evento")
+  titulo            String   @db.VarChar(200)
+  descripcion       String?  @db.Text
+  categoria         String   @db.VarChar(20)
+  fecha             DateTime @db.Date
+  hora              String?  @db.VarChar(5)
+  responsable       String?  @db.VarChar(150)
+  idUsuarioRegistro Int?     @map("id_usuario_registro")
+  fechaCreacion     DateTime @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+
+  @@map("agenda_eventos")
+  @@schema("edificio")
+}
+
+model Mantenimiento {
+  idMantenimiento    Int       @id @default(autoincrement()) @map("id_mantenimiento")
+  titulo             String    @db.VarChar(200)
+  descripcion        String?   @db.Text
+  tipo               String    @default("PREVENTIVO") @db.VarChar(20)
+  estado             String    @default("PROGRAMADO") @db.VarChar(20)
+  fechaProgramada    DateTime  @map("fecha_programada") @db.Date
+  hora               String?   @db.VarChar(5)
+  fechaRealizada     DateTime? @map("fecha_realizada") @db.Date
+  ubicacionTipo      String    @default("AREA_COMUN") @map("ubicacion_tipo") @db.VarChar(20)
+  idDepartamento     Int?      @map("id_departamento")
+  idParqueo          Int?      @map("id_parqueo")
+  idBaulera          Int?      @map("id_baulera")
+  areaComun          String?   @map("area_comun") @db.VarChar(100)
+  proveedor          String?   @db.VarChar(150)
+  responsable        String?   @db.VarChar(150)
+  costo              Decimal?  @db.Decimal(12, 2)
+  idUsuarioRegistro  Int?      @map("id_usuario_registro")
+  fechaCreacion      DateTime  @default(now()) @map("fecha_creacion") @db.Timestamp(6)
+  fechaActualizacion DateTime  @default(now()) @map("fecha_actualizacion") @db.Timestamp(6)
+
+  @@map("mantenimientos")
+  @@schema("edificio")
+}
