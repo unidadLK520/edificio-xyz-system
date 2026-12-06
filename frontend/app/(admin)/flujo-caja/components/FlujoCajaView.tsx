@@ -109,21 +109,21 @@ export function FlujoCajaView() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#cec8bc] dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2"><Scale className="w-3.5 h-3.5" />Tesorería y Flujo Financiero &bull; US2.3</div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-400 text-xs font-semibold mb-2"><Scale className="w-3.5 h-3.5" />Tesorería y Flujo Financiero</div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#262422] dark:text-white">Flujo de Caja y Cuentas</h1>
           <p className="text-xs sm:text-sm text-[#66615b] dark:text-slate-400 mt-1">Gestión de disponibilidad líquida, arqueos de caja chica física y movimientos de cuentas.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 self-start">
-          <button type="button" disabled={loading} onClick={() => fetchData(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#dfd9ce] hover:bg-[#d5cfc2] dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition-all cursor-pointer border border-[#cec8bc] dark:border-slate-700 disabled:opacity-60">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <button type="button" disabled={loading} onClick={() => fetchData(true)} className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#dfd9ce] hover:bg-[#d5cfc2] dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition-all cursor-pointer border border-[#cec8bc] dark:border-slate-700 disabled:opacity-60">
             <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${loading ? 'animate-spin' : ''}`} /><span>{loading ? 'Actualizando...' : 'Sincronizar'}</span>
           </button>
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#dfd9ce] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#dfd9ce] dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-800 overflow-x-auto no-scrollbar">
             {['caja', 'bancos', 'graficos', 'simulador'].map(t => (
-              <button key={t} type="button" onClick={() => setTabActiva(t as any)} className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${tabActiva === t ? 'bg-blue-700 text-white shadow-xs' : 'text-[#5c5750] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white'}`}>
-                {t === 'caja' && <Wallet className="w-4 h-4" />}{t === 'caja' && 'Caja Chica'}
-                {t === 'bancos' && <Landmark className="w-4 h-4" />}{t === 'bancos' && 'Cuentas Institucionales'}
-                {t === 'graficos' && <BarChart3 className="w-4 h-4" />}{t === 'graficos' && 'Gráficos y Comparativas'}
-                {t === 'simulador' && <Sliders className="w-4 h-4 text-amber-500" />}{t === 'simulador' && 'Simulador Financiero'}
+              <button key={t} type="button" onClick={() => setTabActiva(t as any)} className={`flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${tabActiva === t ? 'bg-blue-700 text-white shadow-xs' : 'text-[#5c5750] dark:text-slate-400 hover:text-[#262422] dark:hover:text-white'}`}>
+                {t === 'caja' && <Wallet className="w-3.5 h-3.5" />}{t === 'caja' && 'Caja Chica'}
+                {t === 'bancos' && <Landmark className="w-3.5 h-3.5" />}{t === 'bancos' && 'Cuentas'}
+                {t === 'graficos' && <BarChart3 className="w-3.5 h-3.5" />}{t === 'graficos' && 'Gráficos'}
+                {t === 'simulador' && <Sliders className="w-3.5 h-3.5 text-amber-500" />}{t === 'simulador' && 'Simulador'}
               </button>
             ))}
           </div>

@@ -220,7 +220,7 @@ export const PagarExpensaModal: React.FC<PagarExpensaModalProps> = React.memo(({
               }`}
             >
               <Divide className="w-3.5 h-3.5" />
-              Plan de Cuotas (Req. 5.2)
+              Plan de Cuotas
             </button>
           </div>
         </div>
@@ -318,7 +318,7 @@ export const PagarExpensaModal: React.FC<PagarExpensaModalProps> = React.memo(({
             <div className="p-2 bg-blue-100/70 dark:bg-blue-900/40 rounded-lg text-[10px] text-blue-900 dark:text-blue-200 flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 shrink-0 text-blue-700 dark:text-blue-400 mt-0.5" />
               <span>
-                <strong>Requerimiento (D) 5.2:</strong> Pago en {numCuotas} cuotas de Bs. {cuotaMontoSugerido.toFixed(2)}. El saldo remanente se mantiene adeudado al margen de los cargos mensuales regulares generados por calendario.
+                <strong>Pago en cuotas:</strong> Plan de {numCuotas} cuotas de Bs. {cuotaMontoSugerido.toFixed(2)}. El saldo remanente se mantiene adeudado al margen de los cargos mensuales regulares generados por calendario.
               </span>
             </div>
           </div>

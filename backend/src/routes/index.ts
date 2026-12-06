@@ -23,6 +23,7 @@ import { conciliacionRouter } from './conciliacion.routes';
 import { cobroRouter } from './cobro.routes';
 import { whatsappRouter } from './whatsapp.routes';
 import { reportesRouter } from './reportes.routes';
+import { documentosRouter } from './documentos.routes';
 
 export const router: IRouter = Router();
 
@@ -50,6 +51,7 @@ router.use('/agua', aguaRouter);
 router.use('/cobro', cobroRouter);
 router.use('/whatsapp', whatsappRouter);
 router.use('/reportes', reportesRouter);
+router.use('/documentos', documentosRouter);
 
 
 

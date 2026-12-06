@@ -34,7 +34,96 @@ export const BankExtractTable: React.FC<BankExtractTableProps> = ({
       </h3>
 
       <div className="rounded-2xl border border-[#cec8bc] dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+        {/* VISTA MÓVIL */}
+        <div className="block md:hidden divide-y divide-[#cec8bc]/50 dark:divide-slate-800 text-xs">
+          {loading ? (
+            <div className="py-8 text-center text-[#7d776f]">
+              <Loader2 className="w-5 h-5 animate-spin mx-auto text-blue-700" />
+            </div>
+          ) : extractoFiltrado.length === 0 ? (
+            <div className="py-8 text-center text-[#7d776f] px-4">
+              No hay movimientos bancarios para esta cuenta con los filtros seleccionados.
+            </div>
+          ) : (
+            extractoFiltrado.map((item) => {
+              const esDeposito = item.tipo === 'Deposito';
+              const tieneSugerencia = item.estadoConciliacion === 'Pendiente' && item.sugerencia;
+              const enAccion = accionEnProgresoId === item.idMovBancario;
+              return (
+                <div key={`mob-bank-${item.idMovBancario}`} className="p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-[11px] text-blue-900 dark:text-blue-300">
+                      {item.referencia || 'S/R'} · {fechaSolo(item.fecha)}
+                    </span>
+                    <span className={`font-mono font-bold ${esDeposito ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                      {esDeposito ? '+' : '-'} Bs. {Number(item.monto).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="font-medium text-[#262422] dark:text-slate-200">
+                    {item.concepto || (item as any).descripcion || 'Sin concepto'}
+                  </div>
+                  {tieneSugerencia && item.sugerencia && (
+                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-[11px] space-y-1">
+                      <div className="flex items-center gap-1 font-semibold text-blue-800 dark:text-blue-300">
+                        <Sparkles className="w-3 h-3 text-amber-500" />
+                        <span>Sugerencia: MOV-{item.sugerencia.idMovimiento}</span>
+                      </div>
+                      {puedeEscribir && (
+                        <button
+                          type="button"
+                          disabled={enAccion}
+                          onClick={() => onAceptarSugerencia(item)}
+                          className="px-2 py-1 rounded-lg bg-blue-700 text-white text-[10px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          {enAccion ? 'Vinculando...' : 'Aceptar Sugerencia'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between pt-1">
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        item.estadoConciliacion === 'Conciliado'
+                          ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                          : item.estadoConciliacion === 'Pendiente'
+                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                          : 'bg-rose-100 text-rose-900 border border-rose-300'
+                      }`}
+                    >
+                      {item.estadoConciliacion}
+                    </span>
+                    {puedeEscribir && (
+                      item.estadoConciliacion === 'Pendiente' ? (
+                        <button
+                          type="button"
+                          onClick={() => onVincularClick(item)}
+                          className="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-[10px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          Vincular
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={enAccion}
+                          onClick={() => onAceptarSugerencia(item)}
+                          className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-bold inline-flex items-center gap-1 border border-rose-300"
+                        >
+                          <Unlink className="w-3 h-3" />
+                          {enAccion ? '...' : 'Desvincular'}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* VISTA ESCRITORIO */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[#cec8bc] dark:border-slate-800 bg-[#e3ded4] dark:bg-slate-950/60 font-bold uppercase text-[10px] text-[#5c5750]">
