@@ -54,6 +54,16 @@ vi.mock('@edificio-xyz/database', () => {
       delete: vi.fn(),
       deleteMany: vi.fn(),
     },
+    reglaMora: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    movimiento: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
     $transaction: vi.fn(),
   };
   return { prisma: mockPrisma };
@@ -247,6 +257,10 @@ describe('BLOQUE 3: Reglas de Negocio de Pagos, Expensas Vencidas y Control de D
           aplicacionAnticipo: {
             findMany: vi.fn().mockResolvedValue([]),
           },
+          movimiento: {
+            findFirst: vi.fn().mockResolvedValue(null),
+            update: vi.fn(),
+          },
           auditoria: {
             create: vi.fn().mockResolvedValue({ idAuditoria: 1 }),
           },
@@ -306,6 +320,8 @@ describe('BLOQUE 3: Reglas de Negocio de Pagos, Expensas Vencidas y Control de D
           saldoPendiente: 400,
           fechaVencimiento: fechaAyer,
           estado: 'Moroso',
+          pagos: [],
+          aplicacionesAnticipos: [],
         },
       ]);
       (prisma.expensa.count as any).mockResolvedValue(1);
