@@ -32,7 +32,8 @@ import {
   ShieldAlert,
   FolderOpen,
   CalendarDays,
-  BarChart3
+  BarChart3,
+  AlertTriangle
 } from 'lucide-react'
 
 const ADMIN_NAV_LINKS = [
@@ -49,7 +50,8 @@ const ADMIN_NAV_LINKS = [
   { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
-  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle }
 ]
 
 const DIRECTORIO_NAV_LINKS = [
@@ -58,7 +60,8 @@ const DIRECTORIO_NAV_LINKS = [
   { href: '/auditoria', label: 'Auditoría y Trazabilidad', icon: ShieldAlert },
   { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
-  { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone }
+  { href: '/comunicados', label: 'Comunicados Oficiales', icon: Megaphone },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle }
 ]
 
 const CONSULTA_NAV_LINKS = [
@@ -73,6 +76,7 @@ const CONSULTA_NAV_LINKS = [
 const COPROPIETARIO_LINKS = [
   { href: '/mi-cuenta', label: 'Mi Cuenta y Consultas', icon: Receipt },
   { href: '/reservas', label: 'Reservas de Áreas Comunes', icon: CalendarCheck },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/documentos', label: 'Documentos del Edificio', icon: FolderOpen },
   { href: '/comunicados', label: 'Comunicados y Avisos', icon: Megaphone }

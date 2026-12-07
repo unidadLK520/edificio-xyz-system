@@ -1,11 +1,13 @@
-// frontend\app\(copropietario)\mi-cuenta\InquilinoView.tsx
-import { ExpensaResidenteItem } from './types'
+// frontend/app/(copropietario)/mi-cuenta/InquilinoView.tsx
+import { ExpensaResidenteItem, UnidadPropietarioItem } from './types'
 import { InquilinoHeader } from './InquilinoHeader'
 import { InquilinoKPIs } from './InquilinoKPIs'
 import { ExpensasTable } from './ExpensasTable'
 
 interface InquilinoViewProps {
   expensas: ExpensaResidenteItem[]
+  unidadActiva?: UnidadPropietarioItem | null
+  usandoDatosReales?: boolean
   totalDeuda: number
   onVerExtracto: (periodo: string) => void
   onAbrirQrSimulador: (expensa: any) => void
@@ -17,13 +19,15 @@ interface InquilinoViewProps {
 
 export function InquilinoView({
   expensas,
+  unidadActiva,
+  usandoDatosReales,
   totalDeuda,
   onVerExtracto,
   onAbrirQrSimulador,
   onAbrirPagoModal,
   onAbrirMoraModal,
   onVerRecibo,
-  onPagarExpensa
+  onPagarExpensa,
 }: InquilinoViewProps) {
   return (
     <>
@@ -32,12 +36,15 @@ export function InquilinoView({
         onAbrirQrSimulador={onAbrirQrSimulador}
         onAbrirPagoModal={onAbrirPagoModal}
         expensas={expensas}
+        unidadActiva={unidadActiva}
+        usandoDatosReales={usandoDatosReales}
       />
 
       <InquilinoKPIs totalDeuda={totalDeuda} expensas={expensas} />
 
       <ExpensasTable
         expensas={expensas}
+        deptoNumero={unidadActiva?.numero || expensas[0]?.deptoNumero}
         onVerExtracto={onVerExtracto}
         onAbrirMoraModal={onAbrirMoraModal}
         onVerRecibo={onVerRecibo}

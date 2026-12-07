@@ -1,8 +1,8 @@
 // frontend/app/(admin)/expensas/components/ConfigurarMoraModal.tsx
 'use client'
 
-import React from 'react'
-import { Calculator, X, AlertCircle, Percent, History, CheckCircle2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { Calculator, X, AlertCircle, Percent, History, CheckCircle2, Calendar } from 'lucide-react'
 import { fechaHoraBolivia } from '@/lib/fecha'
 
 interface ConfigurarMoraModalProps {
@@ -55,7 +55,29 @@ export const ConfigurarMoraModal: React.FC<ConfigurarMoraModalProps> = React.mem
   moraError,
   onSubmit,
 }) => {
+  const [mesRef, setMesRef] = useState<string>(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
+
   if (!isOpen) return null
+
+  const fechaGenPreview = `${mesRef}-${String(Math.min(28, Math.max(1, Number(moraDiaGeneracionInput || 1)))).padStart(2, '0')}`
+  const fechaVencPreview = `${mesRef}-${String(Math.min(28, Math.max(1, Number(moraDiaVencimientoInput || 10)))).padStart(2, '0')}`
+
+  const handleFechaGenCalendar = (ymd: string) => {
+    if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return
+    setMesRef(ymd.slice(0, 7))
+    const dia = Math.min(28, Math.max(1, Number(ymd.slice(8, 10))))
+    setMoraDiaGeneracionInput(dia)
+  }
+
+  const handleFechaVencCalendar = (ymd: string) => {
+    if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return
+    setMesRef(ymd.slice(0, 7))
+    const dia = Math.min(28, Math.max(1, Number(ymd.slice(8, 10))))
+    setMoraDiaVencimientoInput(dia)
+  }
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs overflow-y-auto">
@@ -103,6 +125,38 @@ export const ConfigurarMoraModal: React.FC<ConfigurarMoraModalProps> = React.mem
             </div>
           </div>
 
+          {/* Selector completo Día / Mes / Año sincronizado */}
+          <div className="p-3 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 border border-[#cec8bc] dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#262422] dark:text-white">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Configuración por Calendario (Día / Mes / Año)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha en la que se generan las expensas:
+                </label>
+                <input
+                  type="date"
+                  value={fechaGenPreview}
+                  onChange={(e) => handleFechaGenCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha de vencimiento pago sin mora:
+                </label>
+                <input
+                  type="date"
+                  value={fechaVencPreview}
+                  onChange={(e) => handleFechaVencCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block font-bold text-[#262422] dark:text-white mb-1.5">
               1. Modalidad de Penalidad por Mora *
@@ -137,6 +191,38 @@ export const ConfigurarMoraModal: React.FC<ConfigurarMoraModalProps> = React.mem
                   Ej. 5% ó 10% calculado sobre el capital pendiente
                 </span>
               </button>
+            </div>
+          </div>
+
+          {/* Selector completo Día / Mes / Año sincronizado */}
+          <div className="p-3 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 border border-[#cec8bc] dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#262422] dark:text-white">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Configuración por Calendario (Día / Mes / Año)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha en la que se generan las expensas:
+                </label>
+                <input
+                  type="date"
+                  value={fechaGenPreview}
+                  onChange={(e) => handleFechaGenCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha de vencimiento pago sin mora:
+                </label>
+                <input
+                  type="date"
+                  value={fechaVencPreview}
+                  onChange={(e) => handleFechaVencCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
             </div>
           </div>
 
@@ -256,6 +342,38 @@ export const ConfigurarMoraModal: React.FC<ConfigurarMoraModalProps> = React.mem
             </div>
           </div>
 
+          {/* Selector completo Día / Mes / Año sincronizado */}
+          <div className="p-3 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 border border-[#cec8bc] dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#262422] dark:text-white">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Configuración por Calendario (Día / Mes / Año)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha en la que se generan las expensas:
+                </label>
+                <input
+                  type="date"
+                  value={fechaGenPreview}
+                  onChange={(e) => handleFechaGenCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha de vencimiento pago sin mora:
+                </label>
+                <input
+                  type="date"
+                  value={fechaVencPreview}
+                  onChange={(e) => handleFechaVencCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-1.5 pt-2 border-t border-[#cec8bc] dark:border-slate-800">
             <span className="font-bold text-xs text-[#262422] dark:text-white flex items-center gap-1.5">
               <History className="w-3.5 h-3.5 text-indigo-600" />
@@ -297,6 +415,38 @@ export const ConfigurarMoraModal: React.FC<ConfigurarMoraModalProps> = React.mem
                   </div>
                 ))
               )}
+            </div>
+          </div>
+
+          {/* Selector completo Día / Mes / Año sincronizado */}
+          <div className="p-3 rounded-2xl bg-[#dfd9ce]/60 dark:bg-slate-950/60 border border-[#cec8bc] dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#262422] dark:text-white">
+              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Configuración por Calendario (Día / Mes / Año)</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha en la que se generan las expensas:
+                </label>
+                <input
+                  type="date"
+                  value={fechaGenPreview}
+                  onChange={(e) => handleFechaGenCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-[#5c5750] dark:text-slate-400 mb-1">
+                  Fecha de vencimiento pago sin mora:
+                </label>
+                <input
+                  type="date"
+                  value={fechaVencPreview}
+                  onChange={(e) => handleFechaVencCalendar(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#cec8bc] dark:border-slate-700 font-mono text-xs text-[#262422] dark:text-white"
+                />
+              </div>
             </div>
           </div>
 

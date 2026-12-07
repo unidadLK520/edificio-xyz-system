@@ -4,6 +4,7 @@ import { ExpensaResidenteItem } from './types'
 
 interface ExpensasTableProps {
   expensas: ExpensaResidenteItem[]
+  deptoNumero?: string
   onVerExtracto: (periodo: string) => void
   onAbrirMoraModal: (expensa: any) => void
   onVerRecibo: (expensa: ExpensaResidenteItem) => void
@@ -12,6 +13,7 @@ interface ExpensasTableProps {
 
 export function ExpensasTable({
   expensas,
+  deptoNumero = '305',
   onVerExtracto,
   onAbrirMoraModal,
   onVerRecibo,
@@ -23,7 +25,7 @@ export function ExpensasTable({
         <div>
           <h2 className="text-base font-bold text-[#262422] dark:text-white flex items-center gap-2">
             <Receipt className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            Historial de Expensas Comunes (Dpto 305)
+            Historial de Expensas Comunes (Dpto {deptoNumero})
           </h2>
           <p className="text-xs text-[#7d776f] dark:text-slate-400">
             Desglose de cuotas mensuales de áreas comunes recaudadas por la administración del edificio.
@@ -39,7 +41,61 @@ export function ExpensasTable({
         </button>
       </div>
 
-      <div className="overflow-x-auto scrollbar-thin">
+      {/* Tarjetas Móvil */}
+      <div className="block md:hidden divide-y divide-[#cec8bc]/60 dark:divide-slate-800">
+        {expensas.map((item) => (
+          <div key={`mob-${item.id}`} className="py-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-sm text-[#262422] dark:text-white">{item.periodo}</span>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  item.estado === 'PAGADA'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
+                    : item.estado === 'EN_REVISION'
+                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-400'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
+                }`}
+              >
+                {item.estado}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-[#7d776f]">
+              <span>Vence: {item.vencimiento}</span>
+              <span className="font-mono font-black text-sm text-[#262422] dark:text-white">
+                Bs. {item.total.toFixed(2)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+              <button
+                onClick={() => onVerExtracto(item.periodo)}
+                className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300 text-[11px] font-bold cursor-pointer"
+              >
+                Extracto
+              </button>
+              {item.estado === 'PAGADA' ? (
+                <button
+                  onClick={() => onVerRecibo(item)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Eye className="w-3 h-3" />
+                  Ver Recibo
+                </button>
+              ) : (
+                <button
+                  onClick={() => onPagarExpensa(item)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Upload className="w-3 h-3" />
+                  Pagar
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Tabla Escritorio */}
+      <div className="hidden md:block overflow-x-auto scrollbar-thin">
         <table className="w-full text-left text-xs min-w-[650px]">
           <thead>
             <tr className="border-b border-[#cec8bc] dark:border-slate-800 text-[#7d776f] dark:text-slate-400 font-bold uppercase tracking-wider">
