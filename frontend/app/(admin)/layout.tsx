@@ -10,7 +10,7 @@ import { logoutClient } from '@/lib/client-auth'
 import { getHomeRouteForRole, isAdminRole } from '@/lib/role-routes'
 import ThemeToggle from '@/components/ThemeToggle'
 import edificioBg from '@/public/images/edificio_bg.jpg'
-import { Building2, Receipt, Users, Wallet, Users2, UserCog, LogOut, Menu, X, LineChart, Landmark, Megaphone, FileBarChart, CalendarCheck, FolderOpen, CalendarDays, BarChart3 } from 'lucide-react'
+import { Building2, Receipt, Users, Wallet, Users2, UserCog, LogOut, Menu, X, LineChart, Landmark, Megaphone, FileBarChart, CalendarCheck, FolderOpen, CalendarDays, BarChart3, AlertTriangle } from 'lucide-react'
 
 const ADMIN_LINKS = [
   { href: '/indicadores', label: 'Panel de Indicadores', icon: BarChart3 },
@@ -26,7 +26,8 @@ const ADMIN_LINKS = [
   { href: '/documentos', label: 'Gestor Documental', icon: FolderOpen },
   { href: '/agenda', label: 'Agenda y Calendario', icon: CalendarDays },
   { href: '/comunicados', label: 'Comunicados', icon: Megaphone },
-  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck }
+  { href: '/reservas', label: 'Reservas de Áreas', icon: CalendarCheck },
+  { href: '/incidentes', label: 'Reporte de Incidentes', icon: AlertTriangle }
 ]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
